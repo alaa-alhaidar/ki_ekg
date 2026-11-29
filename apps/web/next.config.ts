@@ -1,10 +1,17 @@
 import type { NextConfig } from "next";
 
+const inferenceApi = process.env.INFERENCE_API_URL?.trim()
+  || (process.env.VERCEL ? undefined : "http://127.0.0.1:8000");
+
 const nextConfig: NextConfig = {
-  experimental: { proxyTimeout: 550_000 },
+  env: { NEXT_PUBLIC_EKG_UPLOAD_ENABLED: inferenceApi ? "true" : "false" },
+  experimental: { proxyTimeout: 600_000 },
   async rewrites() {
-    const api = process.env.INFERENCE_API_URL ?? "http://127.0.0.1:8000";
-    return [{ source: "/api/digitize", destination: `${api}/api/v1/digitize` }];
+    if (!inferenceApi) return [];
+    return [{
+      source: "/api/digitize",
+      destination: `${inferenceApi.replace(/\/+$/, "")}/api/v1/digitize`,
+    }];
   },
 };
 

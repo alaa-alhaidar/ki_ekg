@@ -49,6 +49,16 @@ Web: `http://localhost:3000` · API-Dokumentation: `http://localhost:8000/docs`
 
 ## Noch bewusst offen
 
-Der Prototyp rekonstruiert Kurven aus PNG- und JPEG-Aufnahmen. Die
-Klassifikation ist separat geplant. Der Vorhersage-Endpunkt antwortet
-bis dahin mit HTTP 503.
+Unter `http://localhost:3000` ein PNG oder JPEG auswählen und
+„Digitalisieren und bewerten“ klicken. Für die automatische Bewertung
+braucht ECGFounder zehn vollständig rekonstruierte Sekunden Ableitung I
+bei 500 Hz. Ein Rhythmusstreifen mit Ableitung II genügt dafür nicht.
+Für den Web-Upload müssen beide Modelle in derselben Python-Umgebung
+verfügbar sein. Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.
+
+## Vercel
+
+Vercel baut die Next.js-Oberfläche aus `apps/web`. Für den Upload braucht
+das Deployment eine von Vercel erreichbare Modell-API. Die Adresse wird
+über `INFERENCE_API_URL` in den Vercel-Projekteinstellungen gesetzt.
+Ohne diese Einstellung zeigt die Vercel-Version den Upload als deaktiviert.

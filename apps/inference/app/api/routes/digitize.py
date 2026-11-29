@@ -1,4 +1,6 @@
+from base64 import b64encode
 import io
+import json
 import os
 from pathlib import Path
 import signal
@@ -16,9 +18,28 @@ model_lock = Lock()
 max_bytes = 10 * 1024 * 1024
 default_repository = Path(__file__).resolve().parents[5] / "models" / "ECG-Digitiser"
 model_cli = Path(__file__).resolve().parents[2] / "model" / "ecg_digitiser_cli.py"
+classifier_cli = model_cli.with_name("benchmark_ecgfounder.py")
+founder_repository = default_repository.with_name("ECGFounder")
 
 
-def reconstruct(payload: bytes) -> bytes:
+def evaluate_signal(samples: Path) -> dict:
+    if not samples.is_file():
+        return {"status": "missing_lead", "scores": []}
+    repository = Path(os.getenv("ECG_FOUNDER_DIR", str(founder_repository))).resolve()
+    if not (repository / "1_lead_ECGFounder.pth").is_file():
+        return {"status": "model_unavailable", "scores": []}
+    try:
+        result = subprocess.run(
+            [sys.executable, str(classifier_cli), str(samples), "--repo", str(repository), "--scores"],
+            check=True, capture_output=True, text=True, timeout=45,
+            env={**os.environ, "MPLBACKEND": "Agg"},
+        )
+        return {"status": "complete", "scores": json.loads(result.stdout)}
+    except (subprocess.SubprocessError, ValueError):
+        return {"status": "failed", "scores": []}
+
+
+def reconstruct(payload: bytes) -> dict:
     repository = Path(os.getenv("ECG_DIGITISER_DIR", str(default_repository))).resolve()
     weights = repository / "models" / "M3"
     checkpoints = list(weights.glob("nnUNet_results/**/checkpoint_final.pth"))
@@ -61,13 +82,16 @@ def reconstruct(payload: bytes) -> bytes:
             plot = work / "output" / "ecg.png"
             if exit_code or not plot.is_file():
                 raise HTTPException(422, "ECG-Digitiser konnte aus diesem Bild keine Kurve rekonstruieren.")
-            return plot.read_bytes()
+            return {
+                "plot": b64encode(plot.read_bytes()).decode("ascii"),
+                "assessment": evaluate_signal(work / "output" / "lead_i.npy"),
+            }
     finally:
         model_lock.release()
 
 
 @router.post("/digitize")
-async def digitize(request: Request) -> Response:
+async def digitize(request: Request, response: Response) -> dict:
     if request.headers.get("content-type") not in {"image/png", "image/jpeg"}:
         raise HTTPException(415, "Bitte PNG oder JPEG wählen.")
     body = bytearray()
@@ -75,5 +99,5 @@ async def digitize(request: Request) -> Response:
         if len(body) + len(chunk) > max_bytes:
             raise HTTPException(413, "Das Bild darf höchstens 10 MB groß sein.")
         body.extend(chunk)
-    plot = await run_in_threadpool(reconstruct, bytes(body))
-    return Response(plot, media_type="image/png", headers={"Cache-Control": "no-store"})
+    response.headers["Cache-Control"] = "no-store"
+    return await run_in_threadpool(reconstruct, bytes(body))
