@@ -61,9 +61,8 @@ verfügbar sein. Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.
 Vercel baut die Next.js-Oberfläche aus `apps/web`. Für den Fernzugriff
 läuft auf dem Pi zusätzlich `app.remote:app` in einem eigenen Dienst,
 der über einen HTTPS-Pfad im Tailscale-Funnel erreichbar ist.
-Vercel braucht `EKG_RELAY_URL`, `EKG_RELAY_TOKEN` und
-`EKG_UPLOAD_PASSWORD`. Der Pi-Dienst verwendet denselben Relay-Token.
-Zugangscode und Relay-Token sind getrennte Geheimnisse.
+Vercel braucht `EKG_RELAY_URL` und `EKG_RELAY_TOKEN`. Der Pi-Dienst
+verwendet denselben Relay-Token. Der Upload auf Vercel ist öffentlich.
 
 Die Webversion akzeptiert JPG und PNG bis 4 MB. Die API startet auf dem Pi
 einen Auftrag und liefert eine ID für die Statusabfrage. Abgeschlossene

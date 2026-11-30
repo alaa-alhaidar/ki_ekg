@@ -22,12 +22,11 @@ async function readResponse(response: Response) {
   return data;
 }
 
-async function pollJob(id: string, password: string): Promise<DigitizationResult> {
+async function pollJob(id: string): Promise<DigitizationResult> {
   const deadline = Date.now() + 11 * 60_000;
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 4000));
     const response = await fetch(`/api/ekg/${id}`, {
-      headers: { "x-ekg-upload-password": password },
       cache: "no-store",
     }).catch(() => undefined);
     if (!response || response.status === 502 || response.status === 504) continue;
@@ -64,7 +63,6 @@ export function ImagePrototype() {
   const [result, setResult] = useState<DigitizationResult>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState("");
   const originalUrl = useImageUrl(file);
 
   if (process.env.NEXT_PUBLIC_EKG_UPLOAD_ENABLED === "false") {
@@ -79,14 +77,11 @@ export function ImagePrototype() {
     try {
       const response = await fetch(remote ? "/api/ekg" : "/api/digitize", {
         method: "POST",
-        headers: {
-          "Content-Type": file.type,
-          ...(remote ? { "x-ekg-upload-password": password } : {}),
-        },
+        headers: { "Content-Type": file.type },
         body: file,
       });
       const submitted = await readResponse(response);
-      const data: DigitizationResult = remote ? await pollJob(submitted.id, password) : submitted;
+      const data: DigitizationResult = remote ? await pollJob(submitted.id) : submitted;
       setResult(data);
       setStatus(assessmentStatus[data.assessment.status]);
     } catch (error) {
@@ -99,13 +94,6 @@ export function ImagePrototype() {
   return (
     <div className="prototype">
       <p>Für ECG-Digitiser eignet sich ein vollständiger, gerader Scan im 3×4-Layout mit Rhythmusstreifen.</p>
-      {remote && (
-        <label>
-          Zugangscode
-          <input type="password" value={password} disabled={busy}
-            onChange={(event) => setPassword(event.target.value)} autoComplete="off" />
-        </label>
-      )}
       <label>
         EKG-Bild (PNG oder JPEG)
         <input type="file" accept="image/png,image/jpeg" disabled={busy}
@@ -120,7 +108,7 @@ export function ImagePrototype() {
           }}
         />
       </label>
-      <button type="button" onClick={digitize} disabled={!file || busy || (remote && !password)}>Digitalisieren und bewerten</button>
+      <button type="button" onClick={digitize} disabled={!file || busy}>Digitalisieren und bewerten</button>
       <p role="status">{status}</p>
       {originalUrl && <div><h2>Original</h2><img src={originalUrl} alt="Hochgeladenes EKG-Bild" /></div>}
       {result?.assessment.status === "complete" && (

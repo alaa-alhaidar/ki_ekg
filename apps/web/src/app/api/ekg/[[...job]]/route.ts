@@ -1,5 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
-
 const headers = { "Cache-Control": "no-store" };
 
 function error(detail: string, status: number) {
@@ -9,14 +7,7 @@ function error(detail: string, status: number) {
 async function forward(request: Request, job?: string) {
   const base = process.env.EKG_RELAY_URL;
   const token = process.env.EKG_RELAY_TOKEN;
-  const password = process.env.EKG_UPLOAD_PASSWORD;
-  if (!base || !token || !password) return error("Die Pi-Verbindung ist nicht eingerichtet.", 503);
-
-  const expected = Buffer.from(password);
-  const received = Buffer.from(request.headers.get("x-ekg-upload-password") ?? "");
-  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
-    return error("Der Zugangscode ist ungültig.", 401);
-  }
+  if (!base || !token) return error("Die Pi-Verbindung ist nicht eingerichtet.", 503);
   if (job !== undefined && !/^[a-f0-9]{32}$/.test(job)) {
     return error("Ungültiger Auftrag.", 400);
   }
