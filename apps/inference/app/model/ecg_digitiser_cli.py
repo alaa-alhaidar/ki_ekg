@@ -1,17 +1,37 @@
 """Run the upstream pipeline with a safe default for undetected rotation."""
 
 from math import isfinite
+import os
 from pathlib import Path
+import subprocess
 
 import numpy as np
 
 from src.run import digitize
 
 
+def predict_mask_cpu(image, dataset_name, model_folder):
+    source = Path("data/nnunet-input")
+    output = Path("data/nnunet-output")
+    source.mkdir(parents=True)
+    digitize.write_png(image, str(source / "ecg_0000.png"))
+    subprocess.run(
+        ["nnUNetv2_predict", "-d", dataset_name, "-i", str(source),
+         "-o", str(output), "-f", "all", "-tr", "nnUNetTrainer",
+         "-c", "2d", "-p", "nnUNetPlans", "-device", "cpu",
+         "--disable_tta", "-npp", "1", "-nps", "1"],
+        env={**os.environ, "nnUNet_results": str(Path(model_folder) / "nnUNet_results")},
+        check=True,
+    )
+    return digitize.read_image(str(output / "ecg.png"))
+
+
 def main() -> None:
     estimate_angle = digitize.get_rotation_angle
     vectorise = digitize.vectorise
     args = digitize.get_parser().parse_args()
+    if os.getenv("EKG_DIGITISER_FAST_CPU") == "1":
+        digitize.predict_mask_nnunet = predict_mask_cpu
 
     def angle_or_zero(image) -> float:
         angle = float(estimate_angle(image))

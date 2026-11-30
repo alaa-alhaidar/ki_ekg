@@ -39,7 +39,7 @@ async function pollJob(id: string): Promise<DigitizationResult> {
 
 const assessmentStatus = {
   complete: "Kurven rekonstruiert und Modellbewertung abgeschlossen.",
-  missing_lead: "Kurven rekonstruiert. Für die Bewertung fehlen zehn vollständige Sekunden Ableitung I.",
+  missing_lead: "Kurven rekonstruiert. Der Digitiser hat keinen vollständigen 10-Sekunden-Streifen in Ableitung I erkannt.",
   model_unavailable: "Kurven rekonstruiert. ECGFounder ist auf dem Server nicht verfügbar.",
   failed: "Kurven rekonstruiert. Die Modellbewertung ist fehlgeschlagen.",
 };
@@ -110,6 +110,7 @@ export function ImagePrototype() {
         <section className="panel upload-panel" aria-labelledby="upload-heading">
           <h2 id="upload-heading">EKG-Scan auswählen</h2>
           <p className="muted">Am besten ein gerader, vollständiger Scan im 3×4-Layout mit Rhythmusstreifen.</p>
+          <p className="muted"><strong>Für die Modellbewertung:</strong> Der lange Streifen muss mit „I“ beschriftet sein und 10 Sekunden zeigen. Ein Streifen mit „II“ lässt sich digitalisieren und anzeigen.</p>
           <label className="dropzone" aria-disabled={busy}
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
             onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0]); }}>

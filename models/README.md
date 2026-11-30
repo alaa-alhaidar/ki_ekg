@@ -45,6 +45,10 @@ rekonstruiert die Kurven in einem temporären Verzeichnis. Die API liefert
 die Ergebnisgrafik an die Weboberfläche. Für den ersten Test eignet sich
 ein vollständiger Scan im 3×4-Layout mit 10-Sekunden-Rhythmusstreifen.
 
+`EKG_DIGITISER_FAST_CPU=1` überspringt zusätzliche gespiegelte
+Modellläufe und verwendet je einen Prozess für Vor- und Nachverarbeitung.
+Dadurch kann sich die Rekonstruktion gegenüber dem Standardlauf ändern.
+
 Lokale Modellartefakte werden hier abgelegt, aber nicht in Git eingecheckt.
 Jeder Modelladapter muss Modellname, Quelle, Lizenz, erwartete Ableitungen,
 Abtastrate und Klassen dokumentieren.
