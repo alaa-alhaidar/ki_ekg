@@ -58,7 +58,13 @@ verfügbar sein. Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.
 
 ## Vercel
 
-Vercel baut die Next.js-Oberfläche aus `apps/web`. Für den Upload braucht
-das Deployment eine von Vercel erreichbare Modell-API. Die Adresse wird
-über `INFERENCE_API_URL` in den Vercel-Projekteinstellungen gesetzt.
-Ohne diese Einstellung zeigt die Vercel-Version den Upload als deaktiviert.
+Vercel baut die Next.js-Oberfläche aus `apps/web`. Für den Fernzugriff
+läuft auf dem Pi zusätzlich `app.remote:app` in einem eigenen Dienst,
+der über einen HTTPS-Pfad im Tailscale-Funnel erreichbar ist.
+Vercel braucht `EKG_RELAY_URL`, `EKG_RELAY_TOKEN` und
+`EKG_UPLOAD_PASSWORD`. Der Pi-Dienst verwendet denselben Relay-Token.
+Zugangscode und Relay-Token sind getrennte Geheimnisse.
+
+Die Webversion akzeptiert JPG und PNG bis 4 MB. Die API startet auf dem Pi
+einen Auftrag und liefert eine ID für die Statusabfrage. Abgeschlossene
+Aufträge verbleiben bis zu 15 Minuten im Arbeitsspeicher des Pi.
