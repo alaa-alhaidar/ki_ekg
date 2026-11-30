@@ -63,15 +63,27 @@ export function ImagePrototype() {
   const [result, setResult] = useState<DigitizationResult>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const originalUrl = useImageUrl(file);
 
   if (process.env.NEXT_PUBLIC_EKG_UPLOAD_ENABLED === "false") {
-    return <p role="status">Diese Webversion hat noch keine Verbindung zur Modell-API. Der EKG-Upload ist derzeit deaktiviert.</p>;
+    return <p className="notice" role="status">Die Modell-API ist für diese Webversion noch nicht eingerichtet.</p>;
+  }
+
+  function selectFile(selected?: File) {
+    if (!selected || busy) return;
+    const valid = ["image/png", "image/jpeg"].includes(selected.type) && selected.size <= fileLimit;
+    setFile(valid ? selected : undefined);
+    setResult(undefined);
+    setFailed(!valid);
+    setStatus(valid ? "Bereit zur Digitalisierung."
+      : `Bitte eine PNG- oder JPEG-Datei bis ${remote ? 4 : 10} MB auswählen.`);
   }
 
   async function digitize() {
     if (!file) return;
     setResult(undefined);
+    setFailed(false);
     setBusy(true);
     setStatus("EKG-Bild wird digitalisiert und, wenn möglich, bewertet …");
     try {
@@ -85,6 +97,7 @@ export function ImagePrototype() {
       setResult(data);
       setStatus(assessmentStatus[data.assessment.status]);
     } catch (error) {
+      setFailed(true);
       setStatus(error instanceof Error ? error.message : "Die Modell-API ist nicht erreichbar.");
     } finally {
       setBusy(false);
@@ -92,37 +105,58 @@ export function ImagePrototype() {
   }
 
   return (
-    <div className="prototype">
-      <p>Für ECG-Digitiser eignet sich ein vollständiger, gerader Scan im 3×4-Layout mit Rhythmusstreifen.</p>
-      <label>
-        EKG-Bild (PNG oder JPEG)
-        <input type="file" accept="image/png,image/jpeg" disabled={busy}
-          onChange={(event) => {
-            const selected = event.target.files?.[0];
-            const valid = selected && ["image/png", "image/jpeg"].includes(selected.type)
-              && selected.size <= fileLimit;
-            setFile(valid ? selected : undefined);
-            setResult(undefined);
-            setStatus(valid ? "Bild ausgewählt. Bereit zur Digitalisierung."
-              : `Bitte eine PNG- oder JPEG-Datei bis ${remote ? 4 : 10} MB auswählen.`);
-          }}
-        />
-      </label>
-      <button type="button" onClick={digitize} disabled={!file || busy}>Digitalisieren und bewerten</button>
-      <p role="status">{status}</p>
-      {originalUrl && <div><h2>Original</h2><img src={originalUrl} alt="Hochgeladenes EKG-Bild" /></div>}
+    <div className="workspace">
+      <div className="input-grid">
+        <section className="panel upload-panel" aria-labelledby="upload-heading">
+          <h2 id="upload-heading">EKG-Scan auswählen</h2>
+          <p className="muted">Am besten ein gerader, vollständiger Scan im 3×4-Layout mit Rhythmusstreifen.</p>
+          <label className="dropzone" aria-disabled={busy}
+            onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
+            onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0]); }}>
+            <input className="file-input" type="file" accept="image/png,image/jpeg" disabled={busy}
+              onChange={(event) => {
+                selectFile(event.target.files?.[0]);
+                event.target.value = "";
+              }} />
+            <span className="upload-symbol" aria-hidden="true">↑</span>
+            <span className="file-action">{file ? "Anderes Bild auswählen" : "Datei auswählen"}</span>
+            <span className="muted">oder hierher ziehen · JPG oder PNG · bis {remote ? 4 : 10} MB</span>
+          </label>
+          {file && <p className="filename" title={file.name}>{file.name}</p>}
+          <button className="primary-action" type="button" onClick={digitize} disabled={!file || busy}>
+            {busy && <span className="spinner" aria-hidden="true" />}
+            {busy ? "Verarbeitung läuft" : "Digitalisieren und bewerten"}
+          </button>
+          <p className={`notice ${failed ? "notice-error" : ""}`} role="status">
+            {status}
+            {busy && <span className="status-help">Das kann mehrere Minuten dauern.</span>}
+          </p>
+        </section>
+        <section className="panel preview-panel" aria-labelledby="preview-heading">
+          <h2 id="preview-heading">Bildvorschau</h2>
+          <div className="preview-stage" data-empty={!originalUrl}>
+            {originalUrl ? <img src={originalUrl} alt="Ausgewähltes EKG-Bild" />
+              : <p>Hier erscheint dein ausgewähltes Bild.</p>}
+          </div>
+        </section>
+      </div>
+      {result && (
+        <section className="panel result-panel" aria-labelledby="result-heading">
+          <h2 id="result-heading">Rekonstruierte Kurven</h2>
+          <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`} alt="Vom Modell rekonstruierte EKG-Kurven" />
+        </section>
+      )}
       {result?.assessment.status === "complete" && (
-        <div>
-          <h2>ECGFounder · Ableitung I</h2>
-          <p>Die fünf höchsten Modellwerte. Forschungsprototyp ohne diagnostische Schwellenwerte.</p>
-          <ul>
+        <section className="panel result-panel" aria-labelledby="scores-heading">
+          <h2 id="scores-heading">Modellwerte für Ableitung I</h2>
+          <p className="muted">Die fünf höchsten Ausgaben von ECGFounder. Für Forschungszwecke.</p>
+          <ul className="scores">
             {result.assessment.scores.map(({ label, score }) => (
-              <li key={label}>{label} · {score.toFixed(3)}</li>
+              <li key={label}><span>{label}</span><strong>{score.toFixed(3)}</strong></li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
-      {result && <div><h2>Rekonstruktion</h2><img src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`} alt="Vom Modell rekonstruierte EKG-Kurven" /></div>}
     </div>
   );
 }

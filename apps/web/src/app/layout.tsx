@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EKG",
-  description: "Lokale EKG-Anwendung",
+  title: "KI EKG – EKG-Bilder digitalisieren",
+  description: "EKG-Kurven aus Scans und Fotos auf dem Raspberry Pi rekonstruieren.",
 };
 
 export default function RootLayout({
