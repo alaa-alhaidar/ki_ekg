@@ -27,6 +27,23 @@ const modelClasses: Record<string, string> = {
   TACHY: "Tachykardie",
   BRADY: "Bradykardie",
 };
+const classExplanations: Record<string, string> = {
+  NORM: "Das Modell erkennt ein Muster, das zur Klasse „normales EKG“ passt. Ein solcher Score schließt Erkrankungen nicht aus.",
+  "Acute MI": "Die Klasse steht für EKG-Muster, die bei einem akuten Herzinfarkt auftreten können. Der Score allein erlaubt keine klinische Beurteilung.",
+  "Old MI": "Die Klasse steht für EKG-Muster, die zu einem früheren Herzinfarkt passen können. Der Zeitpunkt lässt sich aus dem Modellwert nicht ableiten.",
+  STTC: "Das Modell markiert Veränderungen der ST-Strecke oder der T-Welle. Die Klasse umfasst verschiedene Ursachen.",
+  CD: "Die Klasse fasst Auffälligkeiten der elektrischen Erregungsleitung zusammen. Der Score unterscheidet keine einzelnen Leitungsstörungen.",
+  HYP: "Die Klasse steht für EKG-Muster, die auf eine Verdickung des Herzmuskels hinweisen können.",
+  PAC: "Ein Extraschlag beginnt im Vorhof und tritt früher auf als der nächste erwartete Herzschlag.",
+  PVC: "Ein Extraschlag beginnt in einer Herzkammer und tritt früher auf als der nächste erwartete Herzschlag.",
+  "AFIB/AFL": "Die Klasse umfasst Vorhofflimmern und Vorhofflattern. Das Modell gibt für beide zusammen einen Score aus.",
+  TACHY: "Die Klasse steht für einen schnellen Herzrhythmus. Der Score gibt keine Herzfrequenz in Schlägen pro Minute an.",
+  BRADY: "Die Klasse steht für einen langsamen Herzrhythmus. Der Score gibt keine Herzfrequenz in Schlägen pro Minute an.",
+};
+
+function classId(label: string) {
+  return `klasse-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+}
 
 async function readResponse(response: Response) {
   const data = await response.json().catch(() => null);
@@ -81,6 +98,12 @@ export function ImagePrototype() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [classTarget, setClassTarget] = useState<string>();
+  useEffect(() => {
+    if (!showInfo || !classTarget) return;
+    document.getElementById(classTarget)?.focus();
+    setClassTarget(undefined);
+  }, [showInfo, classTarget]);
   const originalUrl = useImageUrl(file);
   const hasResult = result?.assessment.status === "complete";
   const activeStep = hasResult ? 2 : busy || (failed && file) || result ? 1 : 0;
@@ -138,7 +161,13 @@ export function ImagePrototype() {
           <ul className="scores">
             {result.assessment.scores.map(({ label, score }) => (
               <li key={label}>
-                <span>{modelClasses[label] ? `${modelClasses[label]} (${label})` : label}</span>
+                {modelClasses[label] ? (
+                  <a href={`#${classId(label)}`} onClick={(event) => {
+                    event.preventDefault();
+                    setShowInfo(true);
+                    setClassTarget(classId(label));
+                  }}>{modelClasses[label]} ({label})</a>
+                ) : <span>{label}</span>}
                 <strong>{score.toLocaleString("de-DE", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</strong>
               </li>
             ))}
@@ -155,7 +184,10 @@ export function ImagePrototype() {
         <p>Die App zeigt Klassen ab 0,5 an. Mehrere Klassen können gleichzeitig über der Schwelle liegen. Ein Score von 0,764 entspricht keiner nachgewiesenen individuellen Wahrscheinlichkeit von 76,4 %. Ergebnisse dienen Forschungszwecken und bestätigen oder widerlegen keine Diagnose.</p>
         <dl className="model-classes">
           {Object.entries(modelClasses).map(([label, meaning]) => (
-            <div key={label}><dt>{label}</dt><dd>{meaning}</dd></div>
+            <div key={label} id={classId(label)} tabIndex={-1}>
+              <dt>{label}</dt>
+              <dd><strong>{meaning}</strong><p>{classExplanations[label]}</p></dd>
+            </div>
           ))}
         </dl>
         <p><a href="https://moody-challenge.physionet.org/2024/#data-labels">Offizielle PhysioNet-Dokumentation zu den Klassen</a></p>
@@ -195,7 +227,11 @@ export function ImagePrototype() {
           </label>
           {file && <p className="filename" title={file.name}>{file.name}</p>}
           <button className="primary-action" type="button" onClick={digitize} disabled={busy}>
-            {busy && <span className="spinner" aria-hidden="true" />}
+            {busy && (
+              <svg className="processing-ecg" viewBox="0 0 64 24" aria-hidden="true">
+                <path pathLength="1" d="M1 14h10l4-4 4 4h6l6-11 5 18 5-7h9l5-4 4 4h4" />
+              </svg>
+            )}
             {busy ? "Verarbeitung läuft" : "Digitalisieren und bewerten"}
           </button>
           <p className={stepFailed ? "notice notice-error" : "visually-hidden"} role="status">{status}</p>
