@@ -10,6 +10,23 @@ import numpy as np
 from src.run import digitize
 
 
+def repair_short_strip(values: np.ndarray) -> np.ndarray | None:
+    """Interpolate brief interior gaps left by empty segmentation columns."""
+    valid = np.isfinite(values)
+    if valid.all():
+        return values
+    missing = np.flatnonzero(~valid)
+    # At 500 Hz allow at most 40 ms per gap and 5% missing overall.
+    if not valid[0] or not valid[-1] or missing.size > values.size * 0.05:
+        return None
+    gaps = np.split(missing, np.flatnonzero(np.diff(missing) > 1) + 1)
+    if max(map(len, gaps)) > 20:
+        return None
+    repaired = values.copy()
+    repaired[missing] = np.interp(missing, np.flatnonzero(valid), values[valid])
+    return repaired
+
+
 def predict_mask_cpu(image, dataset_name, model_folder):
     source = Path("data/nnunet-input")
     output = Path("data/nnunet-output")
@@ -49,8 +66,8 @@ def main() -> None:
             if np.isfinite(values).all():
                 np.save(Path(args.output_folder) / "lead_i.npy", values, allow_pickle=False)
         if lead in digitize.LEAD_LABEL_MAPPING and 2 <= duration <= 3 and samples.shape == (1250,):
-            values = samples.numpy()
-            if np.isfinite(values).all():
+            values = repair_short_strip(samples.numpy())
+            if values is not None:
                 short_leads[lead] = values
         return samples
 
