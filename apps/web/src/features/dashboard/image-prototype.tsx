@@ -14,6 +14,19 @@ type DigitizationResult = {
 
 const remote = process.env.NEXT_PUBLIC_EKG_REMOTE === "true";
 const fileLimit = remote ? 4_000_000 : 10 * 1024 * 1024;
+const modelClasses: Record<string, string> = {
+  NORM: "Normales EKG",
+  "Acute MI": "Akuter Herzinfarkt",
+  "Old MI": "Früherer Herzinfarkt",
+  STTC: "ST- oder T-Wellen-Veränderungen",
+  CD: "Elektrische Leitungsstörungen",
+  HYP: "Hypertrophie",
+  PAC: "Vorzeitige Vorhofschläge",
+  PVC: "Vorzeitige Kammerschläge",
+  "AFIB/AFL": "Vorhofflimmern oder Vorhofflattern",
+  TACHY: "Tachykardie",
+  BRADY: "Bradykardie",
+};
 
 async function readResponse(response: Response) {
   const data = await response.json().catch(() => null);
@@ -66,6 +79,7 @@ export function ImagePrototype() {
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const originalUrl = useImageUrl(file);
 
   if (process.env.NEXT_PUBLIC_EKG_UPLOAD_ENABLED === "false") {
@@ -108,11 +122,42 @@ export function ImagePrototype() {
 
   return (
     <div className="workspace">
+      {result?.assessment.status === "complete" && (
+        <header className="panel assessment-header" aria-labelledby="scores-heading">
+          <h2 id="scores-heading">Ergebnis</h2>
+          <p className="muted">PhysioNet-Bildmodell · Ausgaben ab 0,5 · Für Forschungszwecke.</p>
+          {result.assessment.scores.length === 0 && <p>Keine Modellklasse erreicht die Ausgabeschwelle.</p>}
+          <ul className="scores">
+            {result.assessment.scores.map(({ label, score }) => (
+              <li key={label}>
+                <span>{modelClasses[label] ? `${modelClasses[label]} (${label})` : label}</span>
+                <strong>{score.toLocaleString("de-DE", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</strong>
+              </li>
+            ))}
+          </ul>
+        </header>
+      )}
+      <nav className="view-tabs" aria-label="Ansicht">
+        <button type="button" aria-pressed={!showInfo} aria-controls="scan-view" onClick={() => setShowInfo(false)}>EKG-Scan</button>
+        <button type="button" aria-pressed={showInfo} aria-controls="model-info" onClick={() => setShowInfo(true)}>Modellinfo</button>
+      </nav>
+      <section id="model-info" className="panel model-info" hidden={!showInfo} aria-labelledby="info-heading">
+        <h2 id="info-heading">PhysioNet-Bildmodell</h2>
+        <p>Die App nutzt einen trainierten Beitrag zur PhysioNet Challenge 2024. Das Modell bewertet den EKG-Scan als Bild und gibt für jede der elf Klassen einen eigenen Score aus.</p>
+        <p>Die App zeigt Klassen ab 0,5 an. Mehrere Klassen können gleichzeitig über der Schwelle liegen. Ein Score von 0,764 entspricht keiner nachgewiesenen individuellen Wahrscheinlichkeit von 76,4 %. Ergebnisse dienen Forschungszwecken und bestätigen oder widerlegen keine Diagnose.</p>
+        <dl className="model-classes">
+          {Object.entries(modelClasses).map(([label, meaning]) => (
+            <div key={label}><dt>{label}</dt><dd>{meaning}</dd></div>
+          ))}
+        </dl>
+        <p><a href="https://moody-challenge.physionet.org/2024/#data-labels">Offizielle PhysioNet-Dokumentation zu den Klassen</a></p>
+        <p><a href="https://github.com/TixXx1337/PhysioNet2024/blob/44d85cce7d991a67625e7cd3a9c786245b23c9b8/team_code.py">Quellcode des eingesetzten Modells und Ausgabeschwelle</a></p>
+      </section>
+      <div id="scan-view" hidden={showInfo}>
       <div className="input-grid">
         <section className="panel upload-panel" aria-labelledby="upload-heading">
           <h2 id="upload-heading">EKG-Scan auswählen</h2>
           <p className="muted">Am besten ein gerader, vollständiger Scan im 3×4-Layout mit Rhythmusstreifen.</p>
-          <p className="muted"><strong>Für die Modellbewertung:</strong> Der lange Streifen muss mit „I“ beschriftet sein und 10 Sekunden zeigen. Ein Streifen mit „II“ lässt sich digitalisieren und anzeigen.</p>
           <label className="dropzone" aria-disabled={busy}
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
             onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0]); }}>
@@ -135,13 +180,14 @@ export function ImagePrototype() {
             {busy && <span className="status-help">Das kann mehrere Minuten dauern.</span>}
           </p>
         </section>
-        <section className="panel preview-panel" aria-labelledby="preview-heading">
-          <h2 id="preview-heading">Bildvorschau</h2>
-          <div className="preview-stage" data-empty={!originalUrl}>
-            {originalUrl ? <img src={originalUrl} alt="Ausgewähltes EKG-Bild" />
-              : <p>Hier erscheint dein ausgewähltes Bild.</p>}
+        {originalUrl && (
+          <div className="panel preview-panel" role="region" aria-labelledby="preview-heading">
+            <h2 id="preview-heading">Geladenes EKG-Bild</h2>
+            <div className="preview-stage">
+              <img src={originalUrl} alt="Ausgewähltes EKG-Bild" />
+            </div>
           </div>
-        </section>
+        )}
       </div>
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
@@ -149,18 +195,7 @@ export function ImagePrototype() {
           <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`} alt="Vom Modell rekonstruierte EKG-Kurven" />
         </section>
       )}
-      {result?.assessment.status === "complete" && (
-        <section className="panel result-panel" aria-labelledby="scores-heading">
-          <h2 id="scores-heading">EKG-Modellwerte</h2>
-          <p className="muted">PhysioNet-Bildmodell · Ausgaben ab 0,5 · Für Forschungszwecke.</p>
-          {result.assessment.scores.length === 0 && <p>Keine Modellklasse erreicht die Ausgabeschwelle.</p>}
-          <ul className="scores">
-            {result.assessment.scores.map(({ label, score }) => (
-              <li key={label}><span>{label}</span><strong>{score.toFixed(3)}</strong></li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </div>
     </div>
   );
 }
