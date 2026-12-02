@@ -5,14 +5,11 @@ export default function Home() {
     <>
       <header className="masthead">
         <div className="shell masthead-inner">
-          <a className="brand" href="/">KI</a>
+          <h1 className="masthead-title"><a className="brand" href="/">KI<span>EKG</span></a></h1>
           <span className="masthead-context">EKG-Digitalisierung · Forschungsprototyp</span>
         </div>
       </header>
-      <main className="shell">
-        <div className="hero">
-          <h1>KI EKG</h1>
-        </div>
+      <main className="shell dashboard">
         <ImagePrototype />
       </main>
     </>
