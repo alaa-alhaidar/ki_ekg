@@ -39,17 +39,25 @@ def main() -> None:
 
     digitize.get_rotation_angle = angle_or_zero
 
-    def capture_lead_i(image, mask, y, seconds_per_pixel, mv_per_pixel, scale, lead):
+    short_leads = {}
+
+    def capture_leads(image, mask, y, seconds_per_pixel, mv_per_pixel, scale, lead):
         samples = vectorise(image, mask, y, seconds_per_pixel, mv_per_pixel, scale, lead)
         duration = float(seconds_per_pixel) * mask.shape[2]
         if lead == "I" and 9 <= duration <= 11 and samples.shape == (5000,):
             values = samples.numpy()
             if np.isfinite(values).all():
                 np.save(Path(args.output_folder) / "lead_i.npy", values, allow_pickle=False)
+        if lead in digitize.LEAD_LABEL_MAPPING and 2 <= duration <= 3 and samples.shape == (1250,):
+            values = samples.numpy()
+            if np.isfinite(values).all():
+                short_leads[lead] = values
         return samples
 
-    digitize.vectorise = capture_lead_i
+    digitize.vectorise = capture_leads
     digitize.run(args)
+    if short_leads:
+        np.savez(Path(args.output_folder) / "short_leads.npz", **short_leads)
 
 
 if __name__ == "__main__":

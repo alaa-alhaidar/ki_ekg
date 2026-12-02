@@ -6,7 +6,7 @@ type DigitizationResult = {
   plot: string;
   plotType?: "image/jpeg";
   assessment: {
-    status: "complete" | "missing_lead" | "model_unavailable" | "failed";
+    status: "complete" | "missing_lead" | "model_unavailable" | "short_model_unavailable" | "failed";
     scores: { label: string; score: number }[];
   };
 };
@@ -39,7 +39,8 @@ async function pollJob(id: string): Promise<DigitizationResult> {
 
 const assessmentStatus = {
   complete: "Kurven rekonstruiert und Modellbewertung abgeschlossen.",
-  missing_lead: "Kurven rekonstruiert. Der Digitiser hat keinen vollständigen 10-Sekunden-Streifen in Ableitung I erkannt.",
+  missing_lead: "Kurven rekonstruiert. Es wurden keine auswertbaren Ableitungsstreifen erkannt.",
+  short_model_unavailable: "Kurze Ableitungen erkannt. Für die Bewertung fehlt ein trainiertes Kurzstreifenmodell.",
   model_unavailable: "Kurven rekonstruiert. ECGFounder ist auf dem Server nicht verfügbar.",
   failed: "Kurven rekonstruiert. Die Modellbewertung ist fehlgeschlagen.",
 };
@@ -149,7 +150,7 @@ export function ImagePrototype() {
       )}
       {result?.assessment.status === "complete" && (
         <section className="panel result-panel" aria-labelledby="scores-heading">
-          <h2 id="scores-heading">Modellwerte für Ableitung I</h2>
+          <h2 id="scores-heading">EKG-Modellwerte</h2>
           <p className="muted">Die fünf höchsten Ausgaben von ECGFounder. Für Forschungszwecke.</p>
           <ul className="scores">
             {result.assessment.scores.map(({ label, score }) => (

@@ -23,18 +23,32 @@ founder_repository = default_repository.with_name("ECGFounder")
 
 
 def evaluate_signal(samples: Path) -> dict:
-    if not samples.is_file():
+    strips = samples.with_name("short_leads.npz")
+    if not samples.is_file() and not strips.is_file():
         return {"status": "missing_lead", "scores": []}
     repository = Path(os.getenv("ECG_FOUNDER_DIR", str(founder_repository))).resolve()
     if not (repository / "1_lead_ECGFounder.pth").is_file():
         return {"status": "model_unavailable", "scores": []}
+    checkpoint = os.getenv("ECG_FOUNDER_SHORT_CHECKPOINT")
+    if strips.is_file() and checkpoint and Path(checkpoint).is_file():
+        command = [
+            str(model_cli.with_name("short_lead_ecgfounder.py")), str(strips),
+            "--repo", str(repository), "--checkpoint", checkpoint,
+        ]
+    elif samples.is_file():
+        command = [str(classifier_cli), str(samples), "--repo", str(repository), "--scores"]
+    else:
+        return {"status": "short_model_unavailable", "scores": []}
     try:
         result = subprocess.run(
-            [sys.executable, str(classifier_cli), str(samples), "--repo", str(repository), "--scores"],
+            [sys.executable, *command],
             check=True, capture_output=True, text=True, timeout=45,
             env={**os.environ, "MPLBACKEND": "Agg"},
         )
-        return {"status": "complete", "scores": json.loads(result.stdout)}
+        output = json.loads(result.stdout)
+        if isinstance(output, dict):
+            return output
+        return {"status": "complete", "scores": output}
     except (subprocess.SubprocessError, ValueError):
         return {"status": "failed", "scores": []}
 

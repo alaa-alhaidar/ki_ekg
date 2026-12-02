@@ -23,6 +23,10 @@ def reference_input(record: Path) -> torch.Tensor:
 def prepare_input(samples: np.ndarray) -> torch.Tensor:
     if samples.shape != (5000,) or not np.isfinite(samples).all():
         raise ValueError("Erwartet werden 5000 gültige Messwerte.")
+    return normalize_signal(samples).reshape(1, 1, 5000)
+
+
+def normalize_signal(samples: np.ndarray) -> torch.Tensor:
     b, a = iirnotch(50, 30, fs=500)
     samples = filtfilt(b, a, samples)
     b, a = butter(4, [0.67, 40], btype="bandpass", fs=500)
@@ -32,7 +36,7 @@ def prepare_input(samples: np.ndarray) -> torch.Tensor:
     if deviation <= 1e-8:
         raise ValueError("Die Referenzableitung enthält kein auswertbares Signal.")
     samples = (samples - samples.mean()) / (deviation + 1e-8)
-    return torch.from_numpy(samples.astype(np.float32)).reshape(1, 1, 5000)
+    return torch.from_numpy(samples.astype(np.float32))
 
 
 def load_model(repository: Path) -> torch.nn.Module:
