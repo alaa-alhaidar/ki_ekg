@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { classExplanations } from "./class-explanations";
 
 type DigitizationResult = {
   plot: string;
@@ -26,19 +27,6 @@ const modelClasses: Record<string, string> = {
   "AFIB/AFL": "Vorhofflimmern oder Vorhofflattern",
   TACHY: "Tachykardie",
   BRADY: "Bradykardie",
-};
-const classExplanations: Record<string, string> = {
-  NORM: "Das Modell erkennt ein Muster, das zur Klasse „normales EKG“ passt. Ein solcher Score schließt Erkrankungen nicht aus.",
-  "Acute MI": "Die Klasse steht für EKG-Muster, die bei einem akuten Herzinfarkt auftreten können. Der Score allein erlaubt keine klinische Beurteilung.",
-  "Old MI": "Die Klasse steht für EKG-Muster, die zu einem früheren Herzinfarkt passen können. Der Zeitpunkt lässt sich aus dem Modellwert nicht ableiten.",
-  STTC: "Das Modell markiert Veränderungen der ST-Strecke oder der T-Welle. Die Klasse umfasst verschiedene Ursachen.",
-  CD: "Die Klasse fasst Auffälligkeiten der elektrischen Erregungsleitung zusammen. Der Score unterscheidet keine einzelnen Leitungsstörungen.",
-  HYP: "Die Klasse steht für EKG-Muster, die auf eine Verdickung des Herzmuskels hinweisen können.",
-  PAC: "Ein Extraschlag beginnt im Vorhof und tritt früher auf als der nächste erwartete Herzschlag.",
-  PVC: "Ein Extraschlag beginnt in einer Herzkammer und tritt früher auf als der nächste erwartete Herzschlag.",
-  "AFIB/AFL": "Die Klasse umfasst Vorhofflimmern und Vorhofflattern. Das Modell gibt für beide zusammen einen Score aus.",
-  TACHY: "Die Klasse steht für einen schnellen Herzrhythmus. Der Score gibt keine Herzfrequenz in Schlägen pro Minute an.",
-  BRADY: "Die Klasse steht für einen langsamen Herzrhythmus. Der Score gibt keine Herzfrequenz in Schlägen pro Minute an.",
 };
 
 function classId(label: string) {
@@ -186,7 +174,13 @@ export function ImagePrototype() {
           {Object.entries(modelClasses).map(([label, meaning]) => (
             <div key={label} id={classId(label)} tabIndex={-1}>
               <dt>{label}</dt>
-              <dd><strong>{meaning}</strong><p>{classExplanations[label]}</p></dd>
+              <dd>
+                <strong>{meaning}</strong>
+                <p><b>Bedeutung</b> {classExplanations[label].meaning}</p>
+                <p><b>Entstehung</b> {classExplanations[label].mechanism}</p>
+                <p><b>{label === "NORM" ? "Einordnung" : "Mögliche Ursachen"}</b> {classExplanations[label].causes}</p>
+                <p><a href={classExplanations[label].source}>{classExplanations[label].sourceTitle}</a></p>
+              </dd>
             </div>
           ))}
         </dl>
