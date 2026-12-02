@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type DigitizationResult = {
   plot: string;
@@ -74,6 +74,7 @@ function useImageUrl(image?: Blob) {
 }
 
 export function ImagePrototype() {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
   const [result, setResult] = useState<DigitizationResult>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
@@ -100,7 +101,11 @@ export function ImagePrototype() {
   }
 
   async function digitize() {
-    if (!file) return;
+    if (busy) return;
+    if (!file) {
+      fileInput.current?.click();
+      return;
+    }
     setResult(undefined);
     setFailed(false);
     setBusy(true);
@@ -179,7 +184,7 @@ export function ImagePrototype() {
           <label className="dropzone" aria-disabled={busy}
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
             onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0]); }}>
-            <input className="file-input" type="file" accept="image/png,image/jpeg" disabled={busy}
+            <input ref={fileInput} className="file-input" type="file" accept="image/png,image/jpeg" disabled={busy}
               onChange={(event) => {
                 selectFile(event.target.files?.[0]);
                 event.target.value = "";
@@ -189,7 +194,7 @@ export function ImagePrototype() {
             <span className="muted">oder hierher ziehen · JPG oder PNG · bis {remote ? 4 : 10} MB</span>
           </label>
           {file && <p className="filename" title={file.name}>{file.name}</p>}
-          <button className="primary-action" type="button" onClick={digitize} disabled={!file || busy}>
+          <button className="primary-action" type="button" onClick={digitize} disabled={busy}>
             {busy && <span className="spinner" aria-hidden="true" />}
             {busy ? "Verarbeitung läuft" : "Digitalisieren und bewerten"}
           </button>
