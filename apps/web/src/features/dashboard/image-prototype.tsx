@@ -6,6 +6,7 @@ type DigitizationResult = {
   plot: string;
   plotType?: "image/jpeg";
   assessment: {
+    model?: "physionet-image";
     status: "complete" | "missing_lead" | "model_unavailable" | "short_model_unavailable" | "failed";
     scores: { label: string; score: number }[];
   };
@@ -151,7 +152,12 @@ export function ImagePrototype() {
       {result?.assessment.status === "complete" && (
         <section className="panel result-panel" aria-labelledby="scores-heading">
           <h2 id="scores-heading">EKG-Modellwerte</h2>
-          <p className="muted">Die fünf höchsten Ausgaben von ECGFounder. Für Forschungszwecke.</p>
+          <p className="muted">
+            {result.assessment.model === "physionet-image"
+              ? "PhysioNet-Bildmodell · Ausgaben ab 0,5 · Für Forschungszwecke."
+              : "Die fünf höchsten Ausgaben von ECGFounder. Für Forschungszwecke."}
+          </p>
+          {result.assessment.scores.length === 0 && <p>Keine Modellklasse erreicht die Ausgabeschwelle.</p>}
           <ul className="scores">
             {result.assessment.scores.map(({ label, score }) => (
               <li key={label}><span>{label}</span><strong>{score.toFixed(3)}</strong></li>

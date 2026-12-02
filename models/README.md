@@ -52,3 +52,11 @@ Dadurch kann sich die Rekonstruktion gegenüber dem Standardlauf ändern.
 Lokale Modellartefakte werden hier abgelegt, aber nicht in Git eingecheckt.
 Jeder Modelladapter muss Modellname, Quelle, Lizenz, erwartete Ableitungen,
 Abtastrate und Klassen dokumentieren.
+## PhysioNet-Bildklassifikation
+
+Wenn ECGFounder keine Bewertung liefert, kann die Upload-API den Scan mit dem
+[PhysioNet-2024-Bildmodell](https://github.com/TixXx1337/PhysioNet2024/tree/44d85cce7d991a67625e7cd3a9c786245b23c9b8)
+auswerten. Lege `Trainer/model/cnn.py` als `models/PhysioNetImage/cnn.py`
+und `model/model_dx.pt` als `models/PhysioNetImage/model.pt` ab.
+Verwende den verlinkten Commit und lade für die Gewichte die Git-LFS-Datei.
+Die App zeigt Klassen ab einem Score von 0,5 für Forschungszwecke an.

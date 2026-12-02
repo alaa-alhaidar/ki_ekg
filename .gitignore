@@ -19,3 +19,4 @@ models/ECGFounder/
 bilder/
 data/*
 !data/.gitkeep
+models/PhysioNetImage/

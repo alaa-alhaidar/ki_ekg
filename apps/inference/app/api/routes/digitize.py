@@ -22,7 +22,17 @@ classifier_cli = model_cli.with_name("benchmark_ecgfounder.py")
 founder_repository = default_repository.with_name("ECGFounder")
 
 
-def evaluate_signal(samples: Path) -> dict:
+def evaluate_signal(samples: Path, image: Path) -> dict:
+    result = evaluate_ecgfounder(samples)
+    if result["status"] == "complete":
+        return result
+    directory = default_repository.with_name("PhysioNetImage")
+    if not all((directory / name).is_file() for name in ("cnn.py", "model.pt")):
+        return result
+    return run_classifier([str(model_cli.with_name("physionet_image_cli.py")), str(image), str(directory)])
+
+
+def evaluate_ecgfounder(samples: Path) -> dict:
     strips = samples.with_name("short_leads.npz")
     if not samples.is_file() and not strips.is_file():
         return {"status": "missing_lead", "scores": []}
@@ -39,6 +49,10 @@ def evaluate_signal(samples: Path) -> dict:
         command = [str(classifier_cli), str(samples), "--repo", str(repository), "--scores"]
     else:
         return {"status": "short_model_unavailable", "scores": []}
+    return run_classifier(command)
+
+
+def run_classifier(command: list[str]) -> dict:
     try:
         result = subprocess.run(
             [sys.executable, *command],
@@ -98,7 +112,7 @@ def reconstruct(payload: bytes) -> dict:
                 raise HTTPException(422, "ECG-Digitiser konnte aus diesem Bild keine Kurve rekonstruieren.")
             return {
                 "plot": b64encode(plot.read_bytes()).decode("ascii"),
-                "assessment": evaluate_signal(work / "output" / "lead_i.npy"),
+                "assessment": evaluate_signal(work / "output" / "lead_i.npy", work / "input" / "ecg.png"),
             }
     finally:
         model_lock.release()
