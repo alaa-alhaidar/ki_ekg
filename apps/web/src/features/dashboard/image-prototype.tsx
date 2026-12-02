@@ -171,18 +171,22 @@ export function ImagePrototype() {
         <p>Die App nutzt einen trainierten Beitrag zur PhysioNet Challenge 2024. Das Modell bewertet den EKG-Scan als Bild und gibt für jede der elf Klassen einen eigenen Score aus.</p>
         <p>Die App zeigt Klassen ab 0,5 an. Mehrere Klassen können gleichzeitig über der Schwelle liegen. Ein Score von 0,764 entspricht keiner nachgewiesenen individuellen Wahrscheinlichkeit von 76,4 %. Ergebnisse dienen Forschungszwecken und bestätigen oder widerlegen keine Diagnose.</p>
         <dl className="model-classes">
-          {Object.entries(modelClasses).map(([label, meaning]) => (
+          {Object.entries(modelClasses).map(([label, meaning]) => {
+            const info = classExplanations[label];
+            return (
             <div key={label} id={classId(label)} tabIndex={-1}>
               <dt>{label}</dt>
               <dd>
                 <strong>{meaning}</strong>
-                <p><b>Bedeutung</b> {classExplanations[label].meaning}</p>
-                <p><b>Entstehung</b> {classExplanations[label].mechanism}</p>
-                <p><b>{label === "NORM" ? "Einordnung" : "Mögliche Ursachen"}</b> {classExplanations[label].causes}</p>
-                <p><a href={classExplanations[label].source}>{classExplanations[label].sourceTitle}</a></p>
+                <p><b>Bedeutung</b> {info.meaning}</p>
+                <p><b>Entstehung</b> {info.mechanism}</p>
+                <p><b>{label === "NORM" ? "Einordnung" : "Mögliche Ursachen"}</b> {info.causes}</p>
+                {info.germanSource && <p><a href={info.germanSource.url}>{info.germanSource.title}</a></p>}
+                <p><a href={info.source}>{info.sourceTitle}</a></p>
               </dd>
             </div>
-          ))}
+            );
+          })}
         </dl>
         <p><a href="https://moody-challenge.physionet.org/2024/#data-labels">Offizielle PhysioNet-Dokumentation zu den Klassen</a></p>
         <p><a href="https://github.com/TixXx1337/PhysioNet2024/blob/44d85cce7d991a67625e7cd3a9c786245b23c9b8/team_code.py">Quellcode des eingesetzten Modells und Ausgabeschwelle</a></p>
