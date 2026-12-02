@@ -5,7 +5,7 @@ export default function Home() {
     <>
       <header className="masthead">
         <div className="shell masthead-inner">
-          <a className="brand" href="/">KI<span>EKG</span></a>
+          <a className="brand" href="/">KI</a>
           <span className="masthead-context">EKG-Digitalisierung · Forschungsprototyp</span>
         </div>
       </header>
