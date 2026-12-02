@@ -81,6 +81,9 @@ export function ImagePrototype() {
   const [failed, setFailed] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const originalUrl = useImageUrl(file);
+  const hasResult = result?.assessment.status === "complete";
+  const activeStep = hasResult ? 2 : busy || (failed && file) || result ? 1 : 0;
+  const stepFailed = failed || (result !== undefined && !hasResult);
 
   if (process.env.NEXT_PUBLIC_EKG_UPLOAD_ENABLED === "false") {
     return <p className="notice" role="status">Die Modell-API ist für diese Webversion noch nicht eingerichtet.</p>;
@@ -154,6 +157,21 @@ export function ImagePrototype() {
         <p><a href="https://github.com/TixXx1337/PhysioNet2024/blob/44d85cce7d991a67625e7cd3a9c786245b23c9b8/team_code.py">Quellcode des eingesetzten Modells und Ausgabeschwelle</a></p>
       </section>
       <div id="scan-view" hidden={showInfo}>
+      <ol className="process-line" aria-label="Auswertungsfortschritt">
+        {["Bild auswählen", "Verarbeitung", "Ergebnis"].map((label, index) => {
+          const current = index === activeStep;
+          const done = index < activeStep || (index === 0 && !!file) || (index === 2 && hasResult);
+          return (
+            <li key={label} aria-current={current ? "step" : undefined}
+              data-state={current && stepFailed ? "error" : done ? "done" : current ? "active" : "pending"}>
+              <span className="step-marker" aria-hidden="true">
+                {current && stepFailed ? "!" : done ? "✓" : index + 1}
+              </span>
+              <span>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
       <div className="input-grid">
         <section className="panel upload-panel" aria-labelledby="upload-heading">
           <h2 id="upload-heading">EKG-Scan auswählen</h2>
@@ -175,10 +193,7 @@ export function ImagePrototype() {
             {busy && <span className="spinner" aria-hidden="true" />}
             {busy ? "Verarbeitung läuft" : "Digitalisieren und bewerten"}
           </button>
-          <p className={`notice ${failed ? "notice-error" : ""}`} role="status">
-            {status}
-            {busy && <span className="status-help">Das kann mehrere Minuten dauern.</span>}
-          </p>
+          <p className={stepFailed ? "notice notice-error" : "visually-hidden"} role="status">{status}</p>
         </section>
         {originalUrl && (
           <div className="panel preview-panel" role="region" aria-labelledby="preview-heading">

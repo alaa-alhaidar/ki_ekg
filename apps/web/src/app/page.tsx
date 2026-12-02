@@ -12,7 +12,6 @@ export default function Home() {
       <main className="shell">
         <div className="hero">
           <h1>KI EKG</h1>
-          <p>Lade einen Scan oder ein Foto hoch. Der Raspberry Pi rekonstruiert die EKG-Kurven und bewertet sie, wenn ein passendes Modell verfügbar ist.</p>
         </div>
         <ImagePrototype />
       </main>
