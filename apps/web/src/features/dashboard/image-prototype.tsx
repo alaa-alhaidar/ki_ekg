@@ -42,7 +42,7 @@ const assessmentStatus = {
   complete: "Kurven rekonstruiert und Modellbewertung abgeschlossen.",
   missing_lead: "Kurven rekonstruiert. Es wurden keine auswertbaren Ableitungsstreifen erkannt.",
   short_model_unavailable: "Kurze Ableitungen erkannt. Für die Bewertung fehlt ein trainiertes Kurzstreifenmodell.",
-  model_unavailable: "Kurven rekonstruiert. ECGFounder ist auf dem Server nicht verfügbar.",
+  model_unavailable: "Kurven rekonstruiert. Das PhysioNet-Bildmodell ist auf dem Server nicht verfügbar.",
   failed: "Kurven rekonstruiert. Die Modellbewertung ist fehlgeschlagen.",
 };
 
@@ -152,11 +152,7 @@ export function ImagePrototype() {
       {result?.assessment.status === "complete" && (
         <section className="panel result-panel" aria-labelledby="scores-heading">
           <h2 id="scores-heading">EKG-Modellwerte</h2>
-          <p className="muted">
-            {result.assessment.model === "physionet-image"
-              ? "PhysioNet-Bildmodell · Ausgaben ab 0,5 · Für Forschungszwecke."
-              : "Die fünf höchsten Ausgaben von ECGFounder. Für Forschungszwecke."}
-          </p>
+          <p className="muted">PhysioNet-Bildmodell · Ausgaben ab 0,5 · Für Forschungszwecke.</p>
           {result.assessment.scores.length === 0 && <p>Keine Modellklasse erreicht die Ausgabeschwelle.</p>}
           <ul className="scores">
             {result.assessment.scores.map(({ label, score }) => (

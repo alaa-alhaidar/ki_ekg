@@ -50,15 +50,10 @@ Web: `http://localhost:3000` · API-Dokumentation: `http://localhost:8000/docs`
 ## Noch bewusst offen
 
 Unter `http://localhost:3000` ein PNG oder JPEG auswählen und
-„Digitalisieren und bewerten“ klicken. Für die automatische Bewertung
-braucht ECGFounder zehn vollständig rekonstruierte Sekunden Ableitung I
-bei 500 Hz. Alternativ kann die App die rekonstruierten 2,5-Sekunden-Streifen
-gemeinsam auswerten, sobald ein trainierter Kurzstreifen-Checkpoint verfügbar ist.
-Setze dafür `ECG_FOUNDER_SHORT_CHECKPOINT` auf dessen Pfad. Der Checkpoint
-enthält den `state_dict` des Fusionskopfs von `ShortLeadECGFounder`.
-Ein solcher Checkpoint ist derzeit nicht enthalten.
-Für den Web-Upload müssen beide Modelle in derselben Python-Umgebung
-verfügbar sein. Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.
+„Digitalisieren und bewerten“ klicken. ECG-Digitiser rekonstruiert die
+Kurvengrafik. Das [PhysioNet-Bildmodell](models/README.md#physionet-bildklassifikation)
+bewertet den Scan direkt und benötigt keinen langen Lead-I-Streifen.
+Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.
 
 ## Vercel
 

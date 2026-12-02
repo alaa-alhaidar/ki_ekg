@@ -18,51 +18,20 @@ model_lock = Lock()
 max_bytes = 10 * 1024 * 1024
 default_repository = Path(__file__).resolve().parents[5] / "models" / "ECG-Digitiser"
 model_cli = Path(__file__).resolve().parents[2] / "model" / "ecg_digitiser_cli.py"
-classifier_cli = model_cli.with_name("benchmark_ecgfounder.py")
-founder_repository = default_repository.with_name("ECGFounder")
 
 
-def evaluate_signal(samples: Path, image: Path) -> dict:
-    result = evaluate_ecgfounder(samples)
-    if result["status"] == "complete":
-        return result
+def evaluate_image(image: Path) -> dict:
     directory = default_repository.with_name("PhysioNetImage")
     if not all((directory / name).is_file() for name in ("cnn.py", "model.pt")):
-        return result
-    return run_classifier([str(model_cli.with_name("physionet_image_cli.py")), str(image), str(directory)])
-
-
-def evaluate_ecgfounder(samples: Path) -> dict:
-    strips = samples.with_name("short_leads.npz")
-    if not samples.is_file() and not strips.is_file():
-        return {"status": "missing_lead", "scores": []}
-    repository = Path(os.getenv("ECG_FOUNDER_DIR", str(founder_repository))).resolve()
-    if not (repository / "1_lead_ECGFounder.pth").is_file():
         return {"status": "model_unavailable", "scores": []}
-    checkpoint = os.getenv("ECG_FOUNDER_SHORT_CHECKPOINT")
-    if strips.is_file() and checkpoint and Path(checkpoint).is_file():
-        command = [
-            str(model_cli.with_name("short_lead_ecgfounder.py")), str(strips),
-            "--repo", str(repository), "--checkpoint", checkpoint,
-        ]
-    elif samples.is_file():
-        command = [str(classifier_cli), str(samples), "--repo", str(repository), "--scores"]
-    else:
-        return {"status": "short_model_unavailable", "scores": []}
-    return run_classifier(command)
-
-
-def run_classifier(command: list[str]) -> dict:
+    classifier = model_cli.with_name("physionet_image_cli.py")
     try:
         result = subprocess.run(
-            [sys.executable, *command],
+            [sys.executable, str(classifier), str(image), str(directory)],
             check=True, capture_output=True, text=True, timeout=45,
             env={**os.environ, "MPLBACKEND": "Agg"},
         )
-        output = json.loads(result.stdout)
-        if isinstance(output, dict):
-            return output
-        return {"status": "complete", "scores": output}
+        return json.loads(result.stdout)
     except (subprocess.SubprocessError, ValueError):
         return {"status": "failed", "scores": []}
 
@@ -112,7 +81,7 @@ def reconstruct(payload: bytes) -> dict:
                 raise HTTPException(422, "ECG-Digitiser konnte aus diesem Bild keine Kurve rekonstruieren.")
             return {
                 "plot": b64encode(plot.read_bytes()).decode("ascii"),
-                "assessment": evaluate_signal(work / "output" / "lead_i.npy", work / "input" / "ecg.png"),
+                "assessment": evaluate_image(work / "input" / "ecg.png"),
             }
     finally:
         model_lock.release()
