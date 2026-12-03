@@ -1,38 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { classExplanations } from "./class-explanations";
 
 type DigitizationResult = {
   plot: string;
   plotType?: "image/jpeg";
   assessment: {
-    model?: "physionet-image";
     status: "complete" | "missing_lead" | "model_unavailable" | "short_model_unavailable" | "failed";
-    scores: { label: string; score: number }[];
+    lead?: string;
+    heartRate?: number;
+    rrMs?: number[];
+    rPeaksMs?: number[];
+    durationMs?: number;
+    trace?: number[];
   };
 };
 
 const remote = process.env.NEXT_PUBLIC_EKG_REMOTE === "true";
 const fileLimit = remote ? 4_000_000 : 10 * 1024 * 1024;
-const modelClasses: Record<string, string> = {
-  NORM: "Normales EKG",
-  "Acute MI": "Akuter Herzinfarkt",
-  "Old MI": "Früherer Herzinfarkt",
-  STTC: "ST- oder T-Wellen-Veränderungen",
-  CD: "Elektrische Leitungsstörungen",
-  HYP: "Hypertrophie",
-  PAC: "Vorzeitige Vorhofschläge",
-  PVC: "Vorzeitige Kammerschläge",
-  "AFIB/AFL": "Vorhofflimmern oder Vorhofflattern",
-  TACHY: "Tachykardie",
-  BRADY: "Bradykardie",
-};
-
-function classId(label: string) {
-  return `klasse-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
-}
-
 async function readResponse(response: Response) {
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
@@ -57,11 +42,11 @@ async function pollJob(id: string): Promise<DigitizationResult> {
 }
 
 const assessmentStatus = {
-  complete: "Kurven rekonstruiert und Modellbewertung abgeschlossen.",
-  missing_lead: "Kurven rekonstruiert. Es wurden keine auswertbaren Ableitungsstreifen erkannt.",
+  complete: "Kurven rekonstruiert und Herzfrequenz gemessen.",
+  missing_lead: "Für eine Messung wurden zu wenige erkennbare Schläge in einer Ableitung gefunden.",
   short_model_unavailable: "Kurze Ableitungen erkannt. Für die Bewertung fehlt ein trainiertes Kurzstreifenmodell.",
-  model_unavailable: "Kurven rekonstruiert. Das PhysioNet-Bildmodell ist auf dem Server nicht verfügbar.",
-  failed: "Kurven rekonstruiert. Die Modellbewertung ist fehlgeschlagen.",
+  model_unavailable: "Kurven rekonstruiert. Die Auswertung ist auf dem Server nicht verfügbar.",
+  failed: "Kurven rekonstruiert. Die Auswertung ist fehlgeschlagen.",
 };
 
 function useImageUrl(image?: Blob) {
@@ -86,14 +71,11 @@ export function ImagePrototype() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
-  const [classTarget, setClassTarget] = useState<string>();
-  useEffect(() => {
-    if (!showInfo || !classTarget) return;
-    document.getElementById(classTarget)?.focus();
-    setClassTarget(undefined);
-  }, [showInfo, classTarget]);
   const originalUrl = useImageUrl(file);
-  const hasResult = result?.assessment.status === "complete";
+  const measurement = result?.assessment;
+  const hasResult = measurement?.status === "complete" && measurement.heartRate !== undefined;
+  const trace = measurement?.trace ?? [];
+  const amplitude = Math.max(0.00001, ...trace.map(Math.abs));
   const activeStep = hasResult ? 2 : busy || (failed && file) || result ? 1 : 0;
   const stepFailed = failed || (result !== undefined && !hasResult);
 
@@ -120,7 +102,7 @@ export function ImagePrototype() {
     setResult(undefined);
     setFailed(false);
     setBusy(true);
-    setStatus("EKG-Bild wird digitalisiert und, wenn möglich, bewertet …");
+    setStatus("EKG-Bild wird digitalisiert und vermessen …");
     try {
       const response = await fetch(remote ? "/api/ekg" : "/api/digitize", {
         method: "POST",
@@ -141,55 +123,32 @@ export function ImagePrototype() {
 
   return (
     <div className="workspace">
-      {result?.assessment.status === "complete" && (
+      {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
-          <h2 id="scores-heading">Ergebnis</h2>
-          <p className="muted">PhysioNet-Bildmodell · Ausgaben ab 0,5 · Für Forschungszwecke.</p>
-          {result.assessment.scores.length === 0 && <p>Keine Modellklasse erreicht die Ausgabeschwelle.</p>}
-          <ul className="scores">
-            {result.assessment.scores.map(({ label, score }) => (
-              <li key={label}>
-                {modelClasses[label] ? (
-                  <a href={`#${classId(label)}`} onClick={(event) => {
-                    event.preventDefault();
-                    setShowInfo(true);
-                    setClassTarget(classId(label));
-                  }}>{modelClasses[label]} ({label})</a>
-                ) : <span>{label}</span>}
-                <strong>{score.toLocaleString("de-DE", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</strong>
-              </li>
-            ))}
-          </ul>
+          <h2 id="scores-heading">Messwerte</h2>
+          <p><strong>{measurement.heartRate?.toLocaleString("de-DE")} /min</strong> · Ableitung {measurement.lead}</p>
+          <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
+          {measurement.durationMs && trace.length > 0 && (
+            <svg className="result-image" width="640" viewBox="0 0 640 100" role="img" aria-label="Gefilterte Kurve mit markierten Schlagpositionen">
+              <polyline fill="none" stroke="currentColor" points={trace.map((sample, index) =>
+                `${index * 640 / trace.length},${50 - sample / amplitude * 45}`).join(" ")} />
+              {measurement.rPeaksMs?.map((ms) => {
+                const x = ms * 640 / measurement.durationMs!;
+                return <line key={ms} x1={x} x2={x} y1="0" y2="100" stroke="#a43a2c" strokeDasharray="4 3" />;
+              })}
+            </svg>
+          )}
+          <p className="muted">Geschätzte Werte aus dem Scan · Forschungsprototyp</p>
         </header>
       )}
       <nav className="view-tabs" aria-label="Ansicht">
         <button type="button" aria-pressed={!showInfo} aria-controls="scan-view" onClick={() => setShowInfo(false)}>EKG-Scan</button>
-        <button type="button" aria-pressed={showInfo} aria-controls="model-info" onClick={() => setShowInfo(true)}>Modellinfo</button>
+        <button type="button" aria-pressed={showInfo} aria-controls="model-info" onClick={() => setShowInfo(true)}>Messmethode</button>
       </nav>
       <section id="model-info" className="panel model-info" hidden={!showInfo} aria-labelledby="info-heading">
-        <h2 id="info-heading">PhysioNet-Bildmodell</h2>
-        <p>Die App nutzt einen trainierten Beitrag zur PhysioNet Challenge 2024. Das Modell bewertet den EKG-Scan als Bild und gibt für jede der elf Klassen einen eigenen Score aus.</p>
-        <p>Die App zeigt Klassen ab 0,5 an. Mehrere Klassen können gleichzeitig über der Schwelle liegen. Ein Score von 0,764 entspricht keiner nachgewiesenen individuellen Wahrscheinlichkeit von 76,4 %. Ergebnisse dienen Forschungszwecken und bestätigen oder widerlegen keine Diagnose.</p>
-        <dl className="model-classes">
-          {Object.entries(modelClasses).map(([label, meaning]) => {
-            const info = classExplanations[label];
-            return (
-            <div key={label} id={classId(label)} tabIndex={-1}>
-              <dt>{label}</dt>
-              <dd>
-                <strong>{meaning}</strong>
-                <p><b>Bedeutung</b> {info.meaning}</p>
-                <p><b>Entstehung</b> {info.mechanism}</p>
-                <p><b>{label === "NORM" ? "Einordnung" : "Mögliche Ursachen"}</b> {info.causes}</p>
-                {info.germanSource && <p><a href={info.germanSource.url}>{info.germanSource.title}</a></p>}
-                <p><a href={info.source}>{info.sourceTitle}</a></p>
-              </dd>
-            </div>
-            );
-          })}
-        </dl>
-        <p><a href="https://moody-challenge.physionet.org/2024/#data-labels">Offizielle PhysioNet-Dokumentation zu den Klassen</a></p>
-        <p><a href="https://github.com/TixXx1337/PhysioNet2024/blob/44d85cce7d991a67625e7cd3a9c786245b23c9b8/team_code.py">Quellcode des eingesetzten Modells und Ausgabeschwelle</a></p>
+        <h2 id="info-heading">Regelbasierte Messung</h2>
+        <p>Die App sucht in einer digitalisierten und gefilterten Ableitung nach markanten Ausschlägen als Kandidaten für R-Zacken. Die markierten Stellen lassen sich in der Kurve prüfen.</p>
+        <p>RR-Abstände sind die Zeiten zwischen aufeinanderfolgenden erkannten Schlägen. Die Herzfrequenz ergibt sich aus dem mittleren Rangwert dieser Abstände (Median). Kurze oder fehlerhaft rekonstruierte Streifen können zu ungenauen Werten führen.</p>
       </section>
       <div id="scan-view" hidden={showInfo}>
       <ol className="process-line" aria-label="Auswertungsfortschritt">
@@ -230,7 +189,7 @@ export function ImagePrototype() {
                 <path pathLength="1" d="M1 14h10l4-4 4 4h6l6-11 5 18 5-7h9l5-4 4 4h4" />
               </svg>
             )}
-            {busy ? "Verarbeitung läuft" : "Digitalisieren und bewerten"}
+            {busy ? "Verarbeitung läuft" : "Digitalisieren und messen"}
           </button>
           <p className={stepFailed ? "notice notice-error" : "visually-hidden"} role="status">{status}</p>
         </section>

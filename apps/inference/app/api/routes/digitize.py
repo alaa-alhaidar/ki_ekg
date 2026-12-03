@@ -12,28 +12,13 @@ from threading import Lock
 from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
+from app.services.rhythm import measure_record
 
 router = APIRouter()
 model_lock = Lock()
 max_bytes = 10 * 1024 * 1024
 default_repository = Path(__file__).resolve().parents[5] / "models" / "ECG-Digitiser"
 model_cli = Path(__file__).resolve().parents[2] / "model" / "ecg_digitiser_cli.py"
-
-
-def evaluate_image(image: Path) -> dict:
-    directory = default_repository.with_name("PhysioNetImage")
-    if not all((directory / name).is_file() for name in ("cnn.py", "model.pt")):
-        return {"status": "model_unavailable", "scores": []}
-    classifier = model_cli.with_name("physionet_image_cli.py")
-    try:
-        result = subprocess.run(
-            [sys.executable, str(classifier), str(image), str(directory)],
-            check=True, capture_output=True, text=True, timeout=45,
-            env={**os.environ, "MPLBACKEND": "Agg"},
-        )
-        return json.loads(result.stdout)
-    except (subprocess.SubprocessError, ValueError):
-        return {"status": "failed", "scores": []}
 
 
 def reconstruct(payload: bytes) -> dict:
@@ -81,7 +66,7 @@ def reconstruct(payload: bytes) -> dict:
                 raise HTTPException(422, "ECG-Digitiser konnte aus diesem Bild keine Kurve rekonstruieren.")
             return {
                 "plot": b64encode(plot.read_bytes()).decode("ascii"),
-                "assessment": evaluate_image(work / "input" / "ecg.png"),
+                "assessment": measure_record(work / "output"),
             }
     finally:
         model_lock.release()

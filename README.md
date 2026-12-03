@@ -51,8 +51,8 @@ Web: `http://localhost:3000` · API-Dokumentation: `http://localhost:8000/docs`
 
 Unter `http://localhost:3000` ein PNG oder JPEG auswählen und
 „Digitalisieren und bewerten“ klicken. ECG-Digitiser rekonstruiert die
-Kurvengrafik. Das [PhysioNet-Bildmodell](models/README.md#physionet-bildklassifikation)
-bewertet den Scan direkt und benötigt keinen langen Lead-I-Streifen.
+Kurvengrafik. Die regelbasierte Messung schätzt Herzfrequenz und RR-Abstände
+aus einem auswertbaren digitalisierten Streifen und markiert die erkannten Schläge.
 Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.
 
 ## Vercel
