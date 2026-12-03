@@ -66,3 +66,17 @@ verwendet denselben Relay-Token. Der Upload auf Vercel ist öffentlich.
 Die Webversion akzeptiert JPG und PNG bis 4 MB. Die API startet auf dem Pi
 einen Auftrag und liefert eine ID für die Statusabfrage. Abgeschlossene
 Aufträge verbleiben bis zu 15 Minuten im Arbeitsspeicher des Pi.
+## Digitale EKG-Rohdaten messen
+
+Das eigenständige Python-Programm misst Schlagpositionen, RR-Abstände und
+Herzfrequenz direkt aus digitalen Rohdaten und gibt JSON aus.
+
+```bash
+cd apps/inference
+.venv/bin/python -m app.measure_ecg ../../data/ptbxl-reference/00001_hr.hea --lead II
+.venv/bin/python -m app.measure_ecg /pfad/zum/ekg.csv --lead II --fs 500
+```
+
+Die CSV-Datei braucht eine Kopfzeile mit dem Ableitungsnamen und einen Messwert
+pro Zeile in dieser Spalte. WFDB benötigt zusätzlich das Python-Paket `wfdb`.
+Die Messung ist ein Forschungsprototyp.
