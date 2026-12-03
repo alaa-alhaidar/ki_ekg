@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 
 type DigitizationResult = {
   plot: string;
@@ -14,6 +15,7 @@ type DigitizationResult = {
     durationMs?: number;
     trace?: number[];
     intervals?: Record<string, { ms: number; beats: number }>;
+    measuredBeat?: MeasuredBeatData;
   };
 };
 
@@ -156,7 +158,8 @@ export function ImagePrototype() {
               })}
             </dl>
           )}
-          {measurement.durationMs && trace.length > 0 && (
+          {measurement.measuredBeat && <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />}
+          {!measurement.measuredBeat && measurement.durationMs && trace.length > 0 && (
             <svg className="result-image" width="640" viewBox="0 0 640 100" role="img" aria-label="Gefilterte Kurve mit markierten Schlagpositionen">
               <polyline fill="none" stroke="currentColor" points={trace.map((sample, index) =>
                 `${index * 640 / trace.length},${50 - sample / amplitude * 45}`).join(" ")} />
