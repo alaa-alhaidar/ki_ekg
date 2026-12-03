@@ -92,11 +92,15 @@ def analyze_raw(payload: bytes) -> dict:
     axis = figure.add_axes((left / canvas_width, bottom / canvas_height,
                            grid_width / canvas_width, grid_height / canvas_height))
 
-    def draw_strip(lead: str, start: float, end: float, baseline: float, label_y: float) -> None:
+    def draw_strip(lead: str, start: float, end: float, baseline: float) -> None:
         window = (time >= start) & (time < end)
-        axis.plot(time[window] * mm_per_second, voltage_mm[window, names.index(lead)] + baseline,
+        signal = voltage_mm[:, names.index(lead)]
+        axis.plot(time[window] * mm_per_second, signal[window] + baseline,
                   linewidth=0.8, color="#191919")
-        axis.text(start * mm_per_second + 1, label_y, lead, fontsize=9, weight="bold")
+        label_window = window & (time < start + 0.32)
+        if label_window.any():
+            label_y = baseline + max(0, float(signal[label_window].max())) + 2.5
+            axis.text(start * mm_per_second + 1, label_y, lead, fontsize=8, weight="bold", va="center")
         if assessment.get("lead") == lead:
             for peak in assessment["rPeaksMs"]:
                 seconds = peak / 1000
@@ -107,8 +111,8 @@ def analyze_raw(payload: bytes) -> dict:
     for column, leads in enumerate(columns):
         for row, lead in enumerate(leads):
             baseline = baselines[3 - row]
-            draw_strip(lead, column * 2.5, (column + 1) * 2.5, baseline, baseline + extents[row][1] + 2)
-    draw_strip("II", 0, 10, 0, max(5, float(rhythm.max()) + 2))
+            draw_strip(lead, column * 2.5, (column + 1) * 2.5, baseline)
+    draw_strip("II", 0, 10, 0)
     axis.plot([-9, -7, -7, -2, -2, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
     axis.text(-9, 12, "1 mV", fontsize=7)
     axis.set(xlim=(x_min, x_max), ylim=(y_min, y_max),
