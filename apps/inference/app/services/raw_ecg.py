@@ -81,7 +81,7 @@ def analyze_raw(payload: bytes) -> dict:
         baseline = np.ceil(top_edge - low + 1)
         baselines.append(baseline)
         top_edge = baseline + high + 4
-    x_min, x_max = -10, 10 * mm_per_second
+    x_min, x_max = -15, 10 * mm_per_second
     y_min, y_max = min(-2, np.floor(rhythm.min() - 1)), np.ceil(top_edge)
     # Size the canvas from the grid itself so equal aspect does not create side gutters.
     left = right = top = 2
@@ -113,8 +113,8 @@ def analyze_raw(payload: bytes) -> dict:
             baseline = baselines[3 - row]
             draw_strip(lead, column * 2.5, (column + 1) * 2.5, baseline)
     draw_strip("II", 0, 10, 0)
-    axis.plot([-9, -7, -7, -2, -2, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
-    axis.text(-9, 12, "1 mV", fontsize=7)
+    axis.plot([-13, -10, -10, -5, -5, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
+    axis.text(-10, 12, "1 mV", fontsize=7)
     axis.set(xlim=(x_min, x_max), ylim=(y_min, y_max),
              xlabel="25 mm/s   ·   10 mm/mV   ·   1 Kästchen = 40 ms × 0,1 mV")
     axis.set_aspect("equal", adjustable="box")
