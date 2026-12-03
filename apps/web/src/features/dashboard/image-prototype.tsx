@@ -246,7 +246,10 @@ export function ImagePrototype() {
         <section className="panel result-panel" aria-labelledby="result-heading">
           <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
           {!hasResult && <p className="notice" role="status">{status}</p>}
-          <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`} alt="Vom Modell rekonstruierte EKG-Kurven" />
+          <div className={pair ? "ecg-paper-scroll" : undefined}>
+            <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
+              alt={pair ? "12-Kanal-EKG auf rotem Raster" : "Rekonstruierte EKG-Kurven"} />
+          </div>
           <button className="primary-action" type="button" onClick={() => {
             setFile(undefined);
             setPair(undefined);
