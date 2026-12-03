@@ -12,7 +12,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
   const x = (ms: number) => (width - span) / 2 + ms * 0.025;
   const top = 10 + Math.max(0, ...beat.samplesMv) * 10;
   const waveformBottom = top - Math.min(0, ...beat.samplesMv) * 10;
-  const scaleY = Math.round(top) + 2;
+  const scaleY = 5 * Math.ceil(top / 5);
   const scaleX = width - 15;
   const height = Math.ceil((waveformBottom + 15) / 5) * 5;
   const points = beat.intervals.flatMap(({ label, startMs, endMs }) => {
