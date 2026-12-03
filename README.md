@@ -68,6 +68,10 @@ einen Auftrag und liefert eine ID für die Statusabfrage. Abgeschlossene
 Aufträge verbleiben bis zu 15 Minuten im Arbeitsspeicher des Pi.
 ## Digitale EKG-Rohdaten messen
 
+Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
+gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
+Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
+
 Das eigenständige Python-Programm misst Schlagpositionen, RR-Abstände und
 Herzfrequenz direkt aus digitalen Rohdaten und gibt JSON aus.
 

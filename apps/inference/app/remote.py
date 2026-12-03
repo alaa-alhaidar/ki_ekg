@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
 from app.api.routes.digitize import reconstruct
+from app.services.raw_ecg import RAW_ECG_TYPE, analyze_raw
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 jobs: dict[str, dict] = {}
@@ -32,8 +33,8 @@ async def authenticate(request: Request, call_next):
     return response
 
 
-def remote_result(payload: bytes) -> dict:
-    result = reconstruct(payload)
+def remote_result(payload: bytes, raw: bool) -> dict:
+    result = analyze_raw(payload) if raw else reconstruct(payload)
     with Image.open(BytesIO(b64decode(result["plot"]))) as image:
         image.thumbnail((1800, 3600))
         output = BytesIO()
@@ -43,9 +44,9 @@ def remote_result(payload: bytes) -> dict:
     return result
 
 
-async def process(job_id: str, payload: bytes) -> None:
+async def process(job_id: str, payload: bytes, raw: bool) -> None:
     try:
-        result = await run_in_threadpool(remote_result, payload)
+        result = await run_in_threadpool(remote_result, payload, raw)
         jobs[job_id] = {"state": "complete", "result": result}
     except HTTPException as exc:
         jobs[job_id] = {"state": "failed", "detail": exc.detail}
@@ -56,8 +57,9 @@ async def process(job_id: str, payload: bytes) -> None:
 
 @app.post("/jobs", status_code=202)
 async def submit(request: Request) -> dict:
-    if request.headers.get("content-type") not in {"image/png", "image/jpeg"}:
-        raise HTTPException(415, "Bitte PNG oder JPEG wählen.")
+    content_type = request.headers.get("content-type")
+    if content_type not in {"image/png", "image/jpeg", RAW_ECG_TYPE}:
+        raise HTTPException(415, "Bitte ein Bild oder ein WFDB-Dateipaar wählen.")
     if workers or len(jobs) >= 5:
         raise HTTPException(429, "Der Pi verarbeitet bereits ein Bild. Bitte später erneut versuchen.")
     body = bytearray()
@@ -69,7 +71,7 @@ async def submit(request: Request) -> dict:
         raise HTTPException(429, "Der Pi verarbeitet bereits ein Bild. Bitte später erneut versuchen.")
     job_id = uuid4().hex
     jobs[job_id] = {"state": "processing"}
-    task = asyncio.create_task(process(job_id, bytes(body)))
+    task = asyncio.create_task(process(job_id, bytes(body), content_type == RAW_ECG_TYPE))
     workers.add(task)
     task.add_done_callback(workers.discard)
     return {"id": job_id}

@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 from app.services.rhythm import measure_record
+from app.services.raw_ecg import RAW_ECG_TYPE, analyze_raw
 
 router = APIRouter()
 model_lock = Lock()
@@ -74,12 +75,13 @@ def reconstruct(payload: bytes) -> dict:
 
 @router.post("/digitize")
 async def digitize(request: Request, response: Response) -> dict:
-    if request.headers.get("content-type") not in {"image/png", "image/jpeg"}:
-        raise HTTPException(415, "Bitte PNG oder JPEG wählen.")
+    content_type = request.headers.get("content-type")
+    if content_type not in {"image/png", "image/jpeg", RAW_ECG_TYPE}:
+        raise HTTPException(415, "Bitte ein Bild oder ein WFDB-Dateipaar wählen.")
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > max_bytes:
             raise HTTPException(413, "Das Bild darf höchstens 10 MB groß sein.")
         body.extend(chunk)
     response.headers["Cache-Control"] = "no-store"
-    return await run_in_threadpool(reconstruct, bytes(body))
+    return await run_in_threadpool(analyze_raw if content_type == RAW_ECG_TYPE else reconstruct, bytes(body))

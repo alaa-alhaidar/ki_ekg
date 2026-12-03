@@ -15,7 +15,7 @@ async function forward(request: Request, job?: string) {
   let body: ArrayBuffer | undefined;
   const type = request.headers.get("content-type") ?? "";
   if (request.method === "POST") {
-    if (!["image/png", "image/jpeg"].includes(type)) return error("Bitte PNG oder JPEG wählen.", 415);
+    if (!["image/png", "image/jpeg", "application/octet-stream"].includes(type)) return error("Bitte ein Bild oder ein WFDB-Dateipaar wählen.", 415);
     body = await request.arrayBuffer();
     if (body.byteLength > 4_000_000) return error("Das Bild darf höchstens 4 MB groß sein.", 413);
   }

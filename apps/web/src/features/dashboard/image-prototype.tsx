@@ -66,48 +66,65 @@ function useImageUrl(image?: Blob) {
 export function ImagePrototype() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
+  const [pair, setPair] = useState<{ header: File; samples: File }>();
   const [result, setResult] = useState<DigitizationResult>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const originalUrl = useImageUrl(file);
+  const hasInput = Boolean(file || pair);
   const measurement = result?.assessment;
   const hasResult = measurement?.status === "complete" && measurement.heartRate !== undefined;
   const trace = measurement?.trace ?? [];
   const amplitude = Math.max(0.00001, ...trace.map(Math.abs));
-  const activeStep = hasResult ? 2 : busy || (failed && file) || result ? 1 : 0;
+  const activeStep = hasResult ? 2 : busy || (failed && hasInput) || result ? 1 : 0;
   const stepFailed = failed || (result !== undefined && !hasResult);
 
   if (process.env.NEXT_PUBLIC_EKG_UPLOAD_ENABLED === "false") {
     return <p className="notice" role="status">Die Modell-API ist für diese Webversion noch nicht eingerichtet.</p>;
   }
 
-  function selectFile(selected?: File) {
-    if (!selected || busy) return;
-    const valid = ["image/png", "image/jpeg"].includes(selected.type) && selected.size <= fileLimit;
-    setFile(valid ? selected : undefined);
+  function selectFiles(files: FileList | null) {
+    if (!files?.length || busy) return;
+    const selected = Array.from(files);
+    const image = selected.length === 1 && ["image/png", "image/jpeg"].includes(selected[0].type)
+      && selected[0].size <= fileLimit ? selected[0] : undefined;
+    const header = selected.find((item) => item.name.toLowerCase().endsWith(".hea"));
+    const samples = selected.find((item) => item.name.toLowerCase().endsWith(".dat"));
+    const raw = selected.length === 2 && header && samples
+      && header.name.slice(0, -4) === samples.name.slice(0, -4)
+      && header.size <= 8192 && header.size + samples.size + 4 <= fileLimit ? { header, samples } : undefined;
+    const valid = Boolean(image || raw);
+    setFile(image);
+    setPair(raw);
     setResult(undefined);
     setFailed(!valid);
     setStatus(valid ? "Bereit zur Digitalisierung."
-      : `Bitte eine PNG- oder JPEG-Datei bis ${remote ? 4 : 10} MB auswählen.`);
+      : `Bitte ein gleichnamiges .hea/.dat-Paar oder ein JPG/PNG bis ${remote ? 4 : 10} MB auswählen.`);
   }
 
   async function digitize() {
     if (busy) return;
-    if (!file) {
+    if (!file && !pair) {
       fileInput.current?.click();
       return;
     }
     setResult(undefined);
     setFailed(false);
     setBusy(true);
-    setStatus("EKG-Bild wird digitalisiert und vermessen …");
+    setStatus("EKG wird verarbeitet …");
     try {
+      let body: Blob | undefined = file;
+      if (pair) {
+        const prefix = new ArrayBuffer(4);
+        new DataView(prefix).setUint32(0, pair.header.size);
+        body = new Blob([prefix, pair.header, pair.samples], { type: "application/octet-stream" });
+      }
       const response = await fetch(remote ? "/api/ekg" : "/api/digitize", {
         method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
+        headers: { "Content-Type": body?.type ?? "" },
+        body,
       });
       const submitted = await readResponse(response);
       const data: DigitizationResult = remote ? await pollJob(submitted.id) : submitted;
@@ -138,7 +155,7 @@ export function ImagePrototype() {
               })}
             </svg>
           )}
-          <p className="muted">Geschätzte Werte aus dem Scan · Forschungsprototyp</p>
+          <p className="muted">Automatisch geschätzte Werte · Forschungsprototyp</p>
         </header>
       )}
       <nav className="view-tabs" aria-label="Ansicht">
@@ -152,9 +169,9 @@ export function ImagePrototype() {
       </section>
       <div id="scan-view" hidden={showInfo}>
       <ol className="process-line" aria-label="Auswertungsfortschritt">
-        {["Bild auswählen", "Verarbeitung", "Ergebnis"].map((label, index) => {
+        {["Dateien auswählen", "Verarbeitung", "Ergebnis"].map((label, index) => {
           const current = index === activeStep;
-          const done = index < activeStep || (index === 0 && !!file) || (index === 2 && hasResult);
+          const done = index < activeStep || (index === 0 && hasInput) || (index === 2 && hasResult);
           return (
             <li key={label} aria-current={current ? "step" : undefined}
               data-state={current && stepFailed ? "error" : done ? "done" : current ? "active" : "pending"}>
@@ -168,28 +185,29 @@ export function ImagePrototype() {
       </ol>
       <div className="input-grid">
         <section className="panel upload-panel" aria-labelledby="upload-heading">
-          <h2 id="upload-heading">EKG-Scan auswählen</h2>
-          <p className="muted">Am besten ein gerader, vollständiger Scan im 3×4-Layout mit Rhythmusstreifen.</p>
+          <h2 id="upload-heading">EKG auswählen</h2>
+          <p className="muted">Für PTB‑XL die gleichnamigen .hea- und .dat-Dateien zusammen auswählen.</p>
           <label className="dropzone" aria-disabled={busy}
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
-            onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0]); }}>
-            <input ref={fileInput} className="file-input" type="file" accept="image/png,image/jpeg" disabled={busy}
+            onDrop={(event) => { event.preventDefault(); selectFiles(event.dataTransfer.files); }}>
+            <input ref={fileInput} className="file-input" type="file" accept="image/png,image/jpeg,.hea,.dat" multiple disabled={busy}
               onChange={(event) => {
-                selectFile(event.target.files?.[0]);
+                selectFiles(event.target.files);
                 event.target.value = "";
               }} />
             <span className="upload-symbol" aria-hidden="true">↑</span>
-            <span className="file-action">{file ? "Anderes Bild auswählen" : "Datei auswählen"}</span>
-            <span className="muted">oder hierher ziehen · JPG oder PNG · bis {remote ? 4 : 10} MB</span>
+            <span className="file-action">{hasInput ? "Andere Dateien auswählen" : "Dateien auswählen"}</span>
+            <span className="muted">oder hierher ziehen · WFDB, JPG oder PNG · bis {remote ? 4 : 10} MB</span>
           </label>
           {file && <p className="filename" title={file.name}>{file.name}</p>}
+          {pair && <p className="filename">{pair.header.name} + {pair.samples.name}</p>}
           <button className="primary-action" type="button" onClick={digitize} disabled={busy}>
             {busy && (
               <svg className="processing-ecg" viewBox="0 0 64 24" aria-hidden="true">
                 <path pathLength="1" d="M1 14h10l4-4 4 4h6l6-11 5 18 5-7h9l5-4 4 4h4" />
               </svg>
             )}
-            {busy ? "Verarbeitung läuft" : "Digitalisieren und messen"}
+            {busy ? "Verarbeitung läuft" : pair ? "Kurven zeichnen und messen" : "Digitalisieren und messen"}
           </button>
           <p className={stepFailed ? "notice notice-error" : "visually-hidden"} role="status">{status}</p>
         </section>
@@ -204,7 +222,7 @@ export function ImagePrototype() {
       </div>
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
-          <h2 id="result-heading">Rekonstruierte Kurven</h2>
+          <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
           <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`} alt="Vom Modell rekonstruierte EKG-Kurven" />
         </section>
       )}

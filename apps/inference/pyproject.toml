@@ -9,6 +9,7 @@ description = "Lokale API fuer die spaetere EKG-Modellintegration"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.115",
+    "matplotlib",
     "numpy",
     "pillow>=10.3",
     "scipy",
