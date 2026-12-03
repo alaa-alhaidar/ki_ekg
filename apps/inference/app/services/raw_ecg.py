@@ -56,17 +56,33 @@ def analyze_raw(payload: bytes) -> dict:
             assessment = {"status": "complete", "lead": lead, **measured}
             break
 
-    figure = Figure(figsize=(12, 9), layout="constrained")
-    time = np.arange(samples.shape[0]) / rate
-    for axis, lead in zip(figure.subplots(6, 2, sharex=True, sharey=True).flat, LEADS):
-        axis.plot(time, samples[:, names.index(lead)], linewidth=0.8, color="#126253")
+    figure = Figure(figsize=(12, 5), layout="constrained")
+    axis = figure.subplots()
+    display = samples[:10 * rate]
+    time = np.arange(display.shape[0]) / rate
+    columns = (("I", "II", "III"), ("AVR", "AVL", "AVF"), ("V1", "V2", "V3"), ("V4", "V5", "V6"))
+    row_height = max(2.0, float(np.max(np.ptp(display, axis=0))) + 0.6)
+
+    def draw_strip(lead: str, start: float, end: float, baseline: float) -> None:
+        window = (time >= start) & (time < end)
+        axis.plot(time[window], display[window, names.index(lead)] + baseline, linewidth=0.8, color="#142420")
+        axis.text(start + 0.04, baseline + row_height * 0.36, lead, fontsize=9, weight="bold")
         if assessment.get("lead") == lead:
             for peak in assessment["rPeaksMs"]:
-                axis.axvline(peak / 1000, color="#a43a2c", alpha=0.55, linewidth=0.7)
-        axis.set_ylabel(lead)
-        axis.grid(alpha=0.25)
-    figure.supxlabel("Zeit (s)")
-    figure.supylabel("Amplitude (mV)")
+                seconds = peak / 1000
+                if start <= seconds < end and seconds <= time[-1]:
+                    axis.vlines(seconds, baseline - 0.12, baseline + 0.12, color="#a43a2c", linewidth=1)
+
+    for column, leads in enumerate(columns):
+        for row, lead in enumerate(leads):
+            draw_strip(lead, column * 2.5, (column + 1) * 2.5, (3 - row) * row_height)
+    draw_strip("II", 0, 10, 0)
+    axis.set(xlim=(0, 10), ylim=(-row_height / 2, 3.6 * row_height), xlabel="Zeit (s)")
+    axis.set_xticks(np.arange(0, 10.1, 0.2), minor=True)
+    axis.set_yticks(np.arange(-row_height / 2, 3.6 * row_height, 0.5), minor=True)
+    axis.tick_params(axis="y", which="both", left=False, labelleft=False)
+    axis.set_axisbelow(True)
+    axis.grid(which="both", color="#efd6d6", linewidth=0.45)
     output = BytesIO()
     figure.savefig(output, format="png", dpi=130)
     return {"plot": b64encode(output.getvalue()).decode("ascii"), "assessment": assessment}
