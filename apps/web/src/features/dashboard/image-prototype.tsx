@@ -146,6 +146,7 @@ export function ImagePrototype() {
       {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
           <h2 id="scores-heading">Messwerte</h2>
+          {measurement.measuredBeat && <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />}
           <p><strong>{measurement.heartRate?.toLocaleString("de-DE")} /min</strong> · Ableitung {measurement.lead}</p>
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
           {measurement.intervals && (
@@ -158,7 +159,6 @@ export function ImagePrototype() {
               })}
             </dl>
           )}
-          {measurement.measuredBeat && <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />}
           {!measurement.measuredBeat && measurement.durationMs && trace.length > 0 && (
             <svg className="result-image" width="640" viewBox="0 0 640 100" role="img" aria-label="Gefilterte Kurve mit markierten Schlagpositionen">
               <polyline fill="none" stroke="currentColor" points={trace.map((sample, index) =>

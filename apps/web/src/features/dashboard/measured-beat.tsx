@@ -7,10 +7,16 @@ export type MeasuredBeatData = {
 
 export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: string }) {
   // SVG coordinates are nominal paper millimetres in both directions.
-  const x = (ms: number) => 4 + ms * 0.025;
-  const width = Math.max(45, Math.ceil(x((beat.samplesMv.length - 1) * beat.stepMs) / 5) * 5 + 5);
-  const top = 20 + Math.max(0, ...beat.samplesMv) * 10;
-  const height = Math.ceil((top - Math.min(0, ...beat.samplesMv) * 10 + 3) / 5) * 5;
+  const span = (beat.samplesMv.length - 1) * beat.stepMs * 0.025;
+  const width = Math.max(55, Math.ceil((span + 32) / 5) * 5);
+  const x = (ms: number) => (width - span) / 2 + ms * 0.025;
+  const top = 22 + Math.max(0, ...beat.samplesMv) * 10;
+  const height = Math.ceil((top - Math.min(0, ...beat.samplesMv) * 10 + 14) / 5) * 5;
+  const points = beat.intervals.flatMap(({ label, startMs, endMs }) => {
+    if (label === "PQ") return [{ ms: startMs, label: "P-Beginn" }];
+    if (label === "QRS") return [{ ms: startMs, label: "QRS-Beginn" }, { ms: endMs, label: "QRS-Ende" }];
+    return [{ ms: endMs, label: "T-Ende" }];
+  });
 
   return (
     <figure className="measured-beat">
@@ -38,12 +44,28 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
             <g key={label}>
               <path d={`M${start} ${y - 0.7}v1.4 M${start} ${y}H${end} M${end} ${y - 0.7}v1.4`}
                 fill="none" stroke="#075746" strokeWidth="0.2" />
-              <path d={`M${start} ${y + 0.7}V${top} M${end} ${y + 0.7}V${top}`}
-                fill="none" stroke="#075746" opacity="0.55" strokeWidth="0.12" strokeDasharray="0.4 0.4" />
               <text x={end + 0.8} y={y + 0.55} fontSize="1.7" fill="#075746">{label} {ms} ms</text>
             </g>
           );
         })}
+        {points.map(({ ms, label }, i) => {
+          const sample = beat.samplesMv[Math.round(ms / beat.stepMs)];
+          if (sample === undefined) return null;
+          const px = x(ms), py = top - sample * 10;
+          const labelY = py + (i % 2 ? 3 : -2);
+          return (
+            <g key={label} fill="#075746">
+              <circle cx={px} cy={py} r="0.38" />
+              <path d={`M${px} ${py}l1 ${labelY - py}`} stroke="#075746" strokeWidth="0.14" />
+              <text x={px + 1.3} y={labelY} fontSize="1.55" stroke="#fff" strokeWidth="0.35" paintOrder="stroke">{label}</text>
+            </g>
+          );
+        })}
+        <g transform={`translate(${width - 13} ${height - 4})`} fill="#191919" fontSize="1.45">
+          <path d="M0 -10V0H5 M-0.65 -10h1.3 M5 -0.65v1.3" fill="none" stroke="#191919" strokeWidth="0.2" />
+          <text x="-0.8" y="-5" textAnchor="end">10 mm / 1 mV</text>
+          <text x="2.5" y="2.2" textAnchor="middle">5 mm / 200 ms</text>
+        </g>
       </svg>
     </figure>
   );
