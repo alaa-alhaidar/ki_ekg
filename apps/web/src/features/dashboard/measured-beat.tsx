@@ -8,13 +8,13 @@ export type MeasuredBeatData = {
 export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: string }) {
   // SVG coordinates are nominal paper millimetres in both directions.
   const span = (beat.samplesMv.length - 1) * beat.stepMs * 0.025;
-  const width = Math.max(55, Math.ceil((span + 32) / 5) * 5);
+  const width = Math.max(55, Math.ceil((span + 38) / 5) * 5);
   const x = (ms: number) => (width - span) / 2 + ms * 0.025;
   const top = 10 + Math.max(0, ...beat.samplesMv) * 10;
   const waveformBottom = top - Math.min(0, ...beat.samplesMv) * 10;
-  const scaleY = Math.ceil((waveformBottom + 13) / 5) * 5 + 10;
-  const scaleX = Math.floor((width - 5) / 2);
-  const height = scaleY + 5;
+  const scaleY = Math.round(top) + 2;
+  const scaleX = width - 15;
+  const height = Math.ceil((waveformBottom + 15) / 5) * 5;
   const points = beat.intervals.flatMap(({ label, startMs, endMs }) => {
     if (label === "PQ") return [{ ms: startMs, label: "P-Beginn" }];
     if (label === "QRS") return [{ ms: startMs, label: "QRS-Beginn" }, { ms: endMs, label: "QRS-Ende" }];
@@ -68,8 +68,8 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
         })}
         <g transform={`translate(${scaleX} ${scaleY})`} fill="#191919" fontSize="1.45">
           <path d="M0 -10V0H5 M-0.65 -10h1.3 M5 -0.65v1.3" fill="none" stroke="#191919" strokeWidth="0.2" />
-          <text x="-0.8" y="-5" textAnchor="end">10 mm / 1 mV</text>
-          <text x="2.5" y="2.2" textAnchor="middle">5 mm / 200 ms</text>
+          <text x="0" y="-11">10 mm / 1 mV</text>
+          <text x="0" y="2.2">5 mm / 200 ms</text>
         </g>
       </svg>
     </figure>
