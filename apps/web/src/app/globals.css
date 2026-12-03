@@ -128,7 +128,12 @@ main { padding-bottom: 4rem; }
 .fit-ecg-result #scan-view { display: flex; flex: 1; min-height: 0; }
 .fit-ecg-result .result-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0; padding: 0.6rem; }
 .ecg-paper-fit { flex: 1; min-height: 0; margin-top: 0.4rem; }
-.ecg-paper-fit .result-image { width: 100%; height: auto; margin: 0 auto; }
+.ecg-paper-fit .result-image {
+  width: auto;
+  max-height: 60svh;
+  height: auto;
+  margin: 0 auto;
+}
 .dashboard:has(.fit-ecg-result) { padding-bottom: 0; }
 .scores { list-style: none; padding: 0; margin: 1rem 0 0; }
 .scores li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }

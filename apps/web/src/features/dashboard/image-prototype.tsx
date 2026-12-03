@@ -14,7 +14,14 @@ type DigitizationResult = {
     rPeaksMs?: number[];
     durationMs?: number;
     trace?: number[];
-    intervals?: Record<string, { ms: number; beats: number }>;
+    pq_ms?: number | null;
+    qrs_ms?: number | null;
+    qt_ms?: number | null;
+    quality?: {
+      accepted_qrs_onset: number;
+      total_beats: number;
+      valid_interval_counts: Record<"pq_ms" | "qrs_ms" | "qt_ms", number>;
+    };
     measuredBeat?: MeasuredBeatData;
   };
 };
@@ -77,6 +84,12 @@ export function ImagePrototype() {
   const originalUrl = useImageUrl(file);
   const hasInput = Boolean(file || pair);
   const measurement = result?.assessment;
+  const rrSorted = [...(measurement?.rrMs ?? [])].sort((a, b) => a - b);
+  const rrMiddle = Math.floor(rrSorted.length / 2);
+  const rrMedian = rrSorted.length % 2
+    ? rrSorted[rrMiddle]
+    : (rrSorted[rrMiddle - 1] + rrSorted[rrMiddle]) / 2;
+  const measuredBeat = pair && !measurement?.quality ? undefined : measurement?.measuredBeat;
   const hasResult = measurement?.status === "complete" && measurement.heartRate !== undefined;
   const trace = measurement?.trace ?? [];
   const amplitude = Math.max(0.00001, ...trace.map(Math.abs));
@@ -147,18 +160,28 @@ export function ImagePrototype() {
           <div className="measurement-summary">
           <h2 id="scores-heading">Messwerte</h2>
           <p><strong>{measurement.heartRate?.toLocaleString("de-DE")} /min</strong> · Ableitung {measurement.lead}</p>
+          {rrSorted.length > 0 && (
+            <dl className="model-classes" aria-label="Rhythmusstatistik">
+              <div><dt>Erkannte Schläge</dt><dd>{measurement.rPeaksMs?.length ?? rrSorted.length + 1}</dd></div>
+              <div><dt>RR-Median</dt><dd>{rrMedian.toLocaleString("de-DE")} ms</dd></div>
+              <div><dt>RR-Spanne</dt><dd>{rrSorted[0]}–{rrSorted[rrSorted.length - 1]} ms</dd></div>
+            </dl>
+          )}
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
-          {measurement.intervals && (
+          {pair && (
             <dl className="model-classes">
-              {["PQ", "QRS", "QT"].map((label) => {
-                const interval = measurement.intervals?.[label];
-                return <div key={label}><dt>{label}</dt><dd>{interval
-                  ? `${interval.ms} ms (Median aus ${interval.beats} Schlägen)`
-                  : "Nicht messbar"}</dd></div>;
+              {([["PQ", "pq_ms"], ["QRS", "qrs_ms"], ["QT", "qt_ms"]] as const).map(([label, key]) => {
+                const ms = measurement[key];
+                const beats = measurement.quality?.valid_interval_counts[key];
+                const reliable = typeof ms === "number" && Number.isFinite(ms);
+                return <div key={label}><dt>{label}</dt><dd>
+                  {reliable ? `${ms} ms` : "Nicht zuverlässig messbar"}
+                  {beats !== undefined && ` (${reliable ? "Median aus " : ""}${beats} gültige Schläge)`}
+                </dd></div>;
               })}
             </dl>
           )}
-          {!measurement.measuredBeat && measurement.durationMs && trace.length > 0 && (
+          {!measuredBeat && measurement.durationMs && trace.length > 0 && (
             <svg className="result-image" width="640" viewBox="0 0 640 100" role="img" aria-label="Gefilterte Kurve mit markierten Schlagpositionen">
               <polyline fill="none" stroke="currentColor" points={trace.map((sample, index) =>
                 `${index * 640 / trace.length},${50 - sample / amplitude * 45}`).join(" ")} />
@@ -168,12 +191,15 @@ export function ImagePrototype() {
               })}
             </svg>
           )}
-          <p className="muted">{measurement.intervals
+          {measurement.quality && (
+            <p className="muted">QRS-Beginn bei {measurement.quality.accepted_qrs_onset} von {measurement.quality.total_beats} Schlägen bestätigt.</p>
+          )}
+          <p className="muted">{pair
             ? "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"
             : "Automatisch geschätzte Werte · Forschungsprototyp"}</p>
           </div>
-          {measurement.measuredBeat && (
-            <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />
+          {measuredBeat && (
+            <MeasuredBeat beat={measuredBeat} lead={measurement.lead} />
           )}
         </header>
       )}
