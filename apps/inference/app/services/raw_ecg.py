@@ -6,6 +6,7 @@ import re
 
 from fastapi import HTTPException
 from matplotlib.figure import Figure
+from matplotlib.ticker import MultipleLocator
 import numpy as np
 from app.services.neurokit_ecg import measure_digital
 
@@ -39,7 +40,10 @@ def decode_pair(payload: bytes) -> tuple[np.ndarray, int, list[str]]:
     samples = np.frombuffer(raw, dtype="<i2").reshape(count, 12)
     if (samples == -32768).any():
         raise ValueError()
-    return (samples - baselines) / gains, rate, names
+    scaled = (samples - baselines) / gains
+    if not np.isfinite(scaled).all() or np.max(np.abs(scaled)) > 20:
+        raise ValueError()
+    return scaled, rate, names
 
 
 def analyze_raw(payload: bytes) -> dict:
@@ -61,28 +65,38 @@ def analyze_raw(payload: bytes) -> dict:
     display = samples[:10 * rate]
     time = np.arange(display.shape[0]) / rate
     columns = (("I", "II", "III"), ("AVR", "AVL", "AVF"), ("V1", "V2", "V3"), ("V4", "V5", "V6"))
-    row_height = max(2.0, float(np.max(np.ptp(display, axis=0))) + 0.6)
+    mm_per_second, mm_per_mv = 25, 10
+    voltage_mm = display * mm_per_mv
+    row_height = max(25, 5 * np.ceil((2 * np.max(np.abs(voltage_mm)) + 8) / 5))
 
     def draw_strip(lead: str, start: float, end: float, baseline: float) -> None:
         window = (time >= start) & (time < end)
-        axis.plot(time[window], display[window, names.index(lead)] + baseline, linewidth=0.8, color="#142420")
-        axis.text(start + 0.04, baseline + row_height * 0.36, lead, fontsize=9, weight="bold")
+        axis.plot(time[window] * mm_per_second, voltage_mm[window, names.index(lead)] + baseline,
+                  linewidth=0.8, color="#191919")
+        axis.text(start * mm_per_second + 1, baseline + row_height * 0.36, lead, fontsize=9, weight="bold")
         if assessment.get("lead") == lead:
             for peak in assessment["rPeaksMs"]:
                 seconds = peak / 1000
                 if start <= seconds < end and seconds <= time[-1]:
-                    axis.vlines(seconds, baseline - 0.12, baseline + 0.12, color="#a43a2c", linewidth=1)
+                    axis.vlines(seconds * mm_per_second, baseline - 1.2, baseline + 1.2,
+                                color="#982629", linewidth=1)
 
     for column, leads in enumerate(columns):
         for row, lead in enumerate(leads):
             draw_strip(lead, column * 2.5, (column + 1) * 2.5, (3 - row) * row_height)
     draw_strip("II", 0, 10, 0)
-    axis.set(xlim=(0, 10), ylim=(-row_height / 2, 3.6 * row_height), xlabel="Zeit (s)")
-    axis.set_xticks(np.arange(0, 10.1, 0.2), minor=True)
-    axis.set_yticks(np.arange(-row_height / 2, 3.6 * row_height, 0.5), minor=True)
-    axis.tick_params(axis="y", which="both", left=False, labelleft=False)
+    axis.plot([-9, -7, -7, -2, -2, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
+    axis.text(-9, 12, "1 mV", fontsize=7)
+    axis.set(xlim=(-10, 10 * mm_per_second), ylim=(-row_height / 2, 3.6 * row_height),
+             xlabel="25 mm/s   ·   10 mm/mV   ·   1 Kästchen = 40 ms × 0,1 mV")
+    axis.set_aspect("equal", adjustable="box")
+    for scale_axis in (axis.xaxis, axis.yaxis):
+        scale_axis.set_major_locator(MultipleLocator(5))
+        scale_axis.set_minor_locator(MultipleLocator(1))
+    axis.tick_params(which="both", bottom=False, left=False, labelbottom=False, labelleft=False)
     axis.set_axisbelow(True)
-    axis.grid(which="both", color="#efd6d6", linewidth=0.45)
+    axis.grid(which="minor", color="#efb4b8", linewidth=0.35)
+    axis.grid(which="major", color="#c44c56", linewidth=0.65)
     output = BytesIO()
     figure.savefig(output, format="png", dpi=130)
     return {"plot": b64encode(output.getvalue()).decode("ascii"), "assessment": assessment}
