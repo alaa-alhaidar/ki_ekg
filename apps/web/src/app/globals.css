@@ -17,6 +17,8 @@ body { margin: 0; }
 .brand { font-size: 1.45rem; font-weight: 850; letter-spacing: -0.055em; color: inherit; text-decoration: none; }
 .brand span { margin-left: 0.2em; color: #8ee3c7; }
 .masthead-context { color: #c4d9d4; font-size: 0.85rem; text-align: right; }
+.home-link { padding: 0.45rem 0.8rem; border: 1px solid #8ee3c7; border-radius: 0.6rem; color: #fff; text-decoration: none; font-size: 0.9rem; }
+.home-link:hover { background: #ffffff19; }
 
 main { padding-bottom: 4rem; }
 .dashboard { width: calc(100% - 2rem); padding-top: 1.5rem; }
@@ -107,7 +109,6 @@ main { padding-bottom: 4rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; }
 .assessment-header { margin-bottom: 1rem; padding: 0.9rem clamp(1rem, 3vw, 1.5rem); }
 .measurement-summary > p { margin: 0.35rem 0; }
-.beat-details summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; }
 .assessment-header .model-classes { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0.45rem 0; }
 .assessment-header .model-classes div { display: flex; gap: 0.45rem; padding: 0; border: 0; }
 .view-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
@@ -122,8 +123,6 @@ main { padding-bottom: 4rem; }
 .scores a { color: var(--accent); text-underline-offset: 0.18em; }
 .result-image { display: block; max-width: 100%; height: auto; margin: 1rem auto 0; }
 .result-panel .result-image { width: 100%; }
-.result-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.result-toolbar .primary-action { width: auto; min-height: 0; margin: 0; padding: 0.45rem 0.8rem; }
 .fit-ecg-result { display: flex; flex-direction: column; gap: 0.5rem; }
 .fit-ecg-result .assessment-header, .fit-ecg-result .view-tabs { margin: 0; }
 .fit-ecg-result #scan-view { display: flex; flex: 1; min-height: 0; }

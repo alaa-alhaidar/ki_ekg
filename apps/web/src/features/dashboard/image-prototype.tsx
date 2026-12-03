@@ -74,7 +74,6 @@ export function ImagePrototype() {
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [showInfo, setShowInfo] = useState(false);
   const originalUrl = useImageUrl(file);
   const hasInput = Boolean(file || pair);
   const measurement = result?.assessment;
@@ -142,7 +141,7 @@ export function ImagePrototype() {
   }
 
   return (
-    <div className={pair && result && !showInfo ? "workspace fit-ecg-result" : "workspace"}>
+    <div className={pair && result ? "workspace fit-ecg-result" : "workspace"}>
       {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
           <div className="measurement-summary">
@@ -174,25 +173,11 @@ export function ImagePrototype() {
             : "Automatisch geschätzte Werte · Forschungsprototyp"}</p>
           </div>
           {measurement.measuredBeat && (
-            <details className="beat-details">
-              <summary>Einzelschlag und Messgrenzen</summary>
-              <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />
-            </details>
+            <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />
           )}
         </header>
       )}
-      <nav className="view-tabs" aria-label="Ansicht">
-        <button type="button" aria-pressed={!showInfo} aria-controls="scan-view" onClick={() => setShowInfo(false)}>EKG-Scan</button>
-        <button type="button" aria-pressed={showInfo} aria-controls="model-info" onClick={() => setShowInfo(true)}>Messmethode</button>
-      </nav>
-      <section id="model-info" className="panel model-info" hidden={!showInfo} aria-labelledby="info-heading">
-        <h2 id="info-heading">Regelbasierte Messung</h2>
-        <p>Bei digitalen Rohdaten markiert NeuroKit2 Wellenanfänge und -enden. PQ reicht vom P-Beginn bis zum QRS-Beginn, QRS vom QRS-Beginn bis zum QRS-Ende und QT vom QRS-Beginn bis zum T-Ende.</p>
-        <p><a href="https://neuropsychology.github.io/NeuroKit/functions/ecg.html#ecg-delineate">NeuroKit2-Dokumentation zur Wellenerkennung</a></p>
-        <p>Die App sucht in einer digitalisierten und gefilterten Ableitung nach markanten Ausschlägen als Kandidaten für R-Zacken. Die markierten Stellen lassen sich in der Kurve prüfen.</p>
-        <p>RR-Abstände sind die Zeiten zwischen aufeinanderfolgenden erkannten Schlägen. Die Herzfrequenz ergibt sich aus dem mittleren Rangwert dieser Abstände (Median). Kurze oder fehlerhaft rekonstruierte Streifen können zu ungenauen Werten führen.</p>
-      </section>
-      <div id="scan-view" hidden={showInfo}>
+      <div id="scan-view">
       {!result && (
       <>
       <ol className="process-line" aria-label="Auswertungsfortschritt">
@@ -251,16 +236,7 @@ export function ImagePrototype() {
       )}
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
-          <div className="result-toolbar">
-            <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
-            <button className="primary-action" type="button" onClick={() => {
-              setFile(undefined);
-              setPair(undefined);
-              setResult(undefined);
-              setFailed(false);
-              setStatus("Warte auf eine EKG-Aufnahme.");
-            }}>Neue Aufnahme</button>
-          </div>
+          <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
           {!hasResult && <p className="notice" role="status">{status}</p>}
           <div className={pair ? "ecg-paper-fit" : undefined}>
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
