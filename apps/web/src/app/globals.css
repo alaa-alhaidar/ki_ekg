@@ -102,10 +102,13 @@ main { padding-bottom: 4rem; }
 }
 .preview-stage img { display: block; width: 100%; height: auto; }
 .result-panel { margin-top: 1rem; }
-.measured-beat { margin: 1rem auto 0; width: 100%; }
+.measured-beat { margin: 0.6rem auto 0; width: min(100%, 38rem); }
 .measured-beat figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 0.8rem; margin-bottom: 0.45rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; }
-.assessment-header { margin-bottom: 1rem; }
+.assessment-header { margin-bottom: 1rem; padding: 0.9rem clamp(1rem, 3vw, 1.5rem); }
+.assessment-header > p { margin: 0.45rem 0; }
+.assessment-header .model-classes { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0.45rem 0; }
+.assessment-header .model-classes div { display: flex; gap: 0.45rem; padding: 0; border: 0; }
 .view-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .view-tabs button { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 0.65rem; background: #fff; padding: 0.6rem 1rem; color: inherit; }
 .view-tabs button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }

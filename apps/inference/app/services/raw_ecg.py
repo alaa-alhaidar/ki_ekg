@@ -60,14 +60,22 @@ def analyze_raw(payload: bytes) -> dict:
             assessment = {"status": "complete", "lead": lead, **measured}
             break
 
-    figure = Figure(figsize=(12, 5), layout="constrained")
-    axis = figure.subplots()
     display = samples[:10 * rate]
     time = np.arange(display.shape[0]) / rate
     columns = (("I", "II", "III"), ("AVR", "AVL", "AVF"), ("V1", "V2", "V3"), ("V4", "V5", "V6"))
     mm_per_second, mm_per_mv = 25, 10
     voltage_mm = display * mm_per_mv
     row_height = max(25, 5 * np.ceil((2 * np.max(np.abs(voltage_mm)) + 8) / 5))
+    x_min, x_max = -10, 10 * mm_per_second
+    y_min, y_max = -row_height / 2, 3.6 * row_height
+    # Size the canvas from the grid itself so equal aspect does not create side gutters.
+    left = right = top = 2
+    bottom = 9
+    grid_width, grid_height = x_max - x_min, y_max - y_min
+    canvas_width, canvas_height = grid_width + left + right, grid_height + top + bottom
+    figure = Figure(figsize=(canvas_width / 25.4, canvas_height / 25.4))
+    axis = figure.add_axes((left / canvas_width, bottom / canvas_height,
+                           grid_width / canvas_width, grid_height / canvas_height))
 
     def draw_strip(lead: str, start: float, end: float, baseline: float) -> None:
         window = (time >= start) & (time < end)
@@ -87,7 +95,7 @@ def analyze_raw(payload: bytes) -> dict:
     draw_strip("II", 0, 10, 0)
     axis.plot([-9, -7, -7, -2, -2, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
     axis.text(-9, 12, "1 mV", fontsize=7)
-    axis.set(xlim=(-10, 10 * mm_per_second), ylim=(-row_height / 2, 3.6 * row_height),
+    axis.set(xlim=(x_min, x_max), ylim=(y_min, y_max),
              xlabel="25 mm/s   ·   10 mm/mV   ·   1 Kästchen = 40 ms × 0,1 mV")
     axis.set_aspect("equal", adjustable="box")
     for scale_axis in (axis.xaxis, axis.yaxis):
@@ -98,5 +106,5 @@ def analyze_raw(payload: bytes) -> dict:
     axis.grid(which="minor", color="#efb4b8", linewidth=0.35)
     axis.grid(which="major", color="#c44c56", linewidth=0.65)
     output = BytesIO()
-    figure.savefig(output, format="png", dpi=130)
+    figure.savefig(output, format="png", dpi=175)
     return {"plot": b64encode(output.getvalue()).decode("ascii"), "assessment": assessment}
