@@ -13,6 +13,7 @@ type DigitizationResult = {
     rPeaksMs?: number[];
     durationMs?: number;
     trace?: number[];
+    intervals?: Record<string, { ms: number; beats: number }>;
   };
 };
 
@@ -145,6 +146,16 @@ export function ImagePrototype() {
           <h2 id="scores-heading">Messwerte</h2>
           <p><strong>{measurement.heartRate?.toLocaleString("de-DE")} /min</strong> · Ableitung {measurement.lead}</p>
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
+          {measurement.intervals && (
+            <dl className="model-classes">
+              {["PQ", "QRS", "QT"].map((label) => {
+                const interval = measurement.intervals?.[label];
+                return <div key={label}><dt>{label}</dt><dd>{interval
+                  ? `${interval.ms} ms (Median aus ${interval.beats} Schlägen)`
+                  : "Nicht messbar"}</dd></div>;
+              })}
+            </dl>
+          )}
           {measurement.durationMs && trace.length > 0 && (
             <svg className="result-image" width="640" viewBox="0 0 640 100" role="img" aria-label="Gefilterte Kurve mit markierten Schlagpositionen">
               <polyline fill="none" stroke="currentColor" points={trace.map((sample, index) =>
@@ -155,7 +166,9 @@ export function ImagePrototype() {
               })}
             </svg>
           )}
-          <p className="muted">Automatisch geschätzte Werte · Forschungsprototyp</p>
+          <p className="muted">{measurement.intervals
+            ? "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"
+            : "Automatisch geschätzte Werte · Forschungsprototyp"}</p>
         </header>
       )}
       <nav className="view-tabs" aria-label="Ansicht">
@@ -164,6 +177,8 @@ export function ImagePrototype() {
       </nav>
       <section id="model-info" className="panel model-info" hidden={!showInfo} aria-labelledby="info-heading">
         <h2 id="info-heading">Regelbasierte Messung</h2>
+        <p>Bei digitalen Rohdaten markiert NeuroKit2 Wellenanfänge und -enden. PQ reicht vom P-Beginn bis zum QRS-Beginn, QRS vom QRS-Beginn bis zum QRS-Ende und QT vom QRS-Beginn bis zum T-Ende.</p>
+        <p><a href="https://neuropsychology.github.io/NeuroKit/functions/ecg.html#ecg-delineate">NeuroKit2-Dokumentation zur Wellenerkennung</a></p>
         <p>Die App sucht in einer digitalisierten und gefilterten Ableitung nach markanten Ausschlägen als Kandidaten für R-Zacken. Die markierten Stellen lassen sich in der Kurve prüfen.</p>
         <p>RR-Abstände sind die Zeiten zwischen aufeinanderfolgenden erkannten Schlägen. Die Herzfrequenz ergibt sich aus dem mittleren Rangwert dieser Abstände (Median). Kurze oder fehlerhaft rekonstruierte Streifen können zu ungenauen Werten führen.</p>
       </section>

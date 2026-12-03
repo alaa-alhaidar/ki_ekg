@@ -10,6 +10,7 @@ requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.115",
     "matplotlib",
+    "neurokit2==0.2.12",
     "numpy",
     "pillow>=10.3",
     "scipy",

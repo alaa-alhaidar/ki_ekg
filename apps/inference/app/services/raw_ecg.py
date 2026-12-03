@@ -7,9 +7,7 @@ import re
 from fastapi import HTTPException
 from matplotlib.figure import Figure
 import numpy as np
-from scipy.signal import resample_poly
-
-from app.services.rhythm import FS, measure_strip
+from app.services.neurokit_ecg import measure_digital
 
 RAW_ECG_TYPE = "application/octet-stream"
 LEADS = ("I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6")
@@ -53,7 +51,7 @@ def analyze_raw(payload: bytes) -> dict:
     assessment = {"status": "missing_lead"}
     for lead in ("II", "I", "V5", "V6"):
         signal = samples[:, names.index(lead)]
-        measured = measure_strip(signal if rate == FS else resample_poly(signal, FS // rate, 1))
+        measured = measure_digital(signal, rate)
         if measured:
             assessment = {"status": "complete", "lead": lead, **measured}
             break
