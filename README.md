@@ -50,7 +50,7 @@ Web: `http://localhost:3000` · API-Dokumentation: `http://localhost:8000/docs`
 ## Noch bewusst offen
 
 Unter `http://localhost:3000` ein PNG oder JPEG auswählen und
-„Digitalisieren und bewerten“ klicken. ECG-Digitiser rekonstruiert die
+„Digitalisieren und messen“ klicken. ECG-Digitiser rekonstruiert die
 Kurvengrafik. Die regelbasierte Messung schätzt Herzfrequenz und RR-Abstände
 aus einem auswertbaren digitalisierten Streifen und markiert die erkannten Schläge.
 Der separate ältere Vorhersage-Endpunkt bleibt deaktiviert.

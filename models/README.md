@@ -54,7 +54,7 @@ Jeder Modelladapter muss Modellname, Quelle, Lizenz, erwartete Ableitungen,
 Abtastrate und Klassen dokumentieren.
 ## PhysioNet-Bildklassifikation
 
-Die Upload-API bewertet den Scan mit dem
+Der frühere Klassifikationspfad verwendete das
 [PhysioNet-2024-Bildmodell](https://github.com/TixXx1337/PhysioNet2024/tree/44d85cce7d991a67625e7cd3a9c786245b23c9b8)
 auswerten. Lege `Trainer/model/cnn.py` als `models/PhysioNetImage/cnn.py`
 und `model/model_dx.pt` als `models/PhysioNetImage/model.pt` ab.
