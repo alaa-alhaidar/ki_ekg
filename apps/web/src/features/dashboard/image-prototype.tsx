@@ -186,6 +186,8 @@ export function ImagePrototype() {
         <p>RR-Abstände sind die Zeiten zwischen aufeinanderfolgenden erkannten Schlägen. Die Herzfrequenz ergibt sich aus dem mittleren Rangwert dieser Abstände (Median). Kurze oder fehlerhaft rekonstruierte Streifen können zu ungenauen Werten führen.</p>
       </section>
       <div id="scan-view" hidden={showInfo}>
+      {!result && (
+      <>
       <ol className="process-line" aria-label="Auswertungsfortschritt">
         {["Dateien auswählen", "Verarbeitung", "Ergebnis"].map((label, index) => {
           const current = index === activeStep;
@@ -238,10 +240,20 @@ export function ImagePrototype() {
           </div>
         )}
       </div>
+      </>
+      )}
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
           <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
+          {!hasResult && <p className="notice" role="status">{status}</p>}
           <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`} alt="Vom Modell rekonstruierte EKG-Kurven" />
+          <button className="primary-action" type="button" onClick={() => {
+            setFile(undefined);
+            setPair(undefined);
+            setResult(undefined);
+            setFailed(false);
+            setStatus("Warte auf eine EKG-Aufnahme.");
+          }}>Neue Aufnahme</button>
         </section>
       )}
       </div>
