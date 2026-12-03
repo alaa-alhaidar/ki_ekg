@@ -142,11 +142,11 @@ export function ImagePrototype() {
   }
 
   return (
-    <div className="workspace">
+    <div className={pair && result && !showInfo ? "workspace fit-ecg-result" : "workspace"}>
       {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
+          <div className="measurement-summary">
           <h2 id="scores-heading">Messwerte</h2>
-          {measurement.measuredBeat && <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />}
           <p><strong>{measurement.heartRate?.toLocaleString("de-DE")} /min</strong> · Ableitung {measurement.lead}</p>
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
           {measurement.intervals && (
@@ -172,6 +172,13 @@ export function ImagePrototype() {
           <p className="muted">{measurement.intervals
             ? "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"
             : "Automatisch geschätzte Werte · Forschungsprototyp"}</p>
+          </div>
+          {measurement.measuredBeat && (
+            <details className="beat-details">
+              <summary>Einzelschlag und Messgrenzen</summary>
+              <MeasuredBeat beat={measurement.measuredBeat} lead={measurement.lead} />
+            </details>
+          )}
         </header>
       )}
       <nav className="view-tabs" aria-label="Ansicht">
@@ -244,19 +251,21 @@ export function ImagePrototype() {
       )}
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
-          <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
+          <div className="result-toolbar">
+            <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
+            <button className="primary-action" type="button" onClick={() => {
+              setFile(undefined);
+              setPair(undefined);
+              setResult(undefined);
+              setFailed(false);
+              setStatus("Warte auf eine EKG-Aufnahme.");
+            }}>Neue Aufnahme</button>
+          </div>
           {!hasResult && <p className="notice" role="status">{status}</p>}
-          <div className={pair ? "ecg-paper-scroll" : undefined}>
+          <div className={pair ? "ecg-paper-fit" : undefined}>
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
               alt={pair ? "12-Kanal-EKG auf rotem Raster" : "Rekonstruierte EKG-Kurven"} />
           </div>
-          <button className="primary-action" type="button" onClick={() => {
-            setFile(undefined);
-            setPair(undefined);
-            setResult(undefined);
-            setFailed(false);
-            setStatus("Warte auf eine EKG-Aufnahme.");
-          }}>Neue Aufnahme</button>
         </section>
       )}
       </div>
