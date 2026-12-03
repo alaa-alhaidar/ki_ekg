@@ -76,16 +76,16 @@ def analyze_raw(payload: bytes) -> dict:
         extents.append((min(0, float(visible.min())), max(0, float(visible.max()))))
     rhythm = voltage_mm[:, names.index("II")]
     baselines = [0.0]
-    top_edge = max(14, float(rhythm.max()) + 6)
+    top_edge = max(13, float(rhythm.max()) + 4)
     for low, high in reversed(extents):
-        baseline = 5 * np.ceil((top_edge - low + 3) / 5)
+        baseline = np.ceil(top_edge - low + 1)
         baselines.append(baseline)
-        top_edge = baseline + high + 6
+        top_edge = baseline + high + 4
     x_min, x_max = -10, 10 * mm_per_second
-    y_min, y_max = min(-5, 5 * np.floor((rhythm.min() - 3) / 5)), 5 * np.ceil(top_edge / 5)
+    y_min, y_max = min(-2, np.floor(rhythm.min() - 1)), np.ceil(top_edge)
     # Size the canvas from the grid itself so equal aspect does not create side gutters.
     left = right = top = 2
-    bottom = 9
+    bottom = 7
     grid_width, grid_height = x_max - x_min, y_max - y_min
     canvas_width, canvas_height = grid_width + left + right, grid_height + top + bottom
     figure = Figure(figsize=(canvas_width / 25.4, canvas_height / 25.4))
