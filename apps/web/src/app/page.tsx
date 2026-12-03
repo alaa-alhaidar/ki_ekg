@@ -5,7 +5,7 @@ export default function Home() {
     <>
       <header className="masthead">
         <div className="shell masthead-inner">
-          <h1 className="masthead-title"><a className="brand" href="/">KI<span>EKG</span></a></h1>
+          <h1 className="masthead-title brand">KI<span>EKG</span></h1>
           <a className="home-link" href="/">Hauptseite</a>
         </div>
       </header>
