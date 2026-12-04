@@ -35,7 +35,7 @@ export function IntervalSpans({ spans, x, top, rowHeight }: {
     const text = `${label} ${ms.toLocaleString("de-DE")} ms`;
     const fontSize = rowHeight * 0.37;
     return <g key={label} fill={style.color}>
-      <title>{text} (geschätzt)</title>
+      <title>{`${text} (geschätzt)`}</title>
       <path d={`M${start} ${y - cap}V${y}H${end}V${y - cap}`} fill="none"
         stroke={style.color} strokeWidth={rowHeight * 0.06} />
       {style.row > 0 && (
