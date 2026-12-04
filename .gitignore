@@ -17,6 +17,10 @@ models/*.pth
 models/ECG-Digitiser/
 models/ECGFounder/
 bilder/
-data/*
-!data/.gitkeep
+# Raw ECG datasets
+/data/*
+!/data/.gitkeep
+/ptb-xl-*.zip
+/ptb-xl-a-large-publicly-available-electrocardiography-dataset-*/
+/mit-bih-arrhythmia-database-*/
 models/PhysioNetImage/

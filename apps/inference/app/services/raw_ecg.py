@@ -55,7 +55,7 @@ def analyze_raw(payload: bytes) -> dict:
     assessment = {"status": "missing_lead"}
     for lead in ("II", "I", "V5", "V6"):
         signal = samples[:, names.index(lead)]
-        measured = measure_digital(signal, rate)
+        measured = measure_digital(signal, rate, samples, names)
         if measured:
             assessment = {"status": "complete", "lead": lead, **measured}
             break

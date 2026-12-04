@@ -19,6 +19,19 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 jobs: dict[str, dict] = {}
 workers: set[asyncio.Task] = set()
 max_upload = 4_000_000
+max_jobs = 5
+
+
+def reserve_job_slot() -> None:
+    if workers:
+        raise HTTPException(429, "Der Pi verarbeitet bereits ein EKG. Bitte später erneut versuchen.")
+    if len(jobs) < max_jobs:
+        return
+    for job_id, job in jobs.items():
+        if job["state"] in {"complete", "failed"}:
+            del jobs[job_id]
+            return
+    raise HTTPException(429, "Der Pi verarbeitet bereits ein EKG. Bitte später erneut versuchen.")
 
 
 @app.middleware("http")
@@ -60,15 +73,14 @@ async def submit(request: Request) -> dict:
     content_type = request.headers.get("content-type")
     if content_type not in {"image/png", "image/jpeg", RAW_ECG_TYPE}:
         raise HTTPException(415, "Bitte ein Bild oder ein WFDB-Dateipaar wählen.")
-    if workers or len(jobs) >= 5:
-        raise HTTPException(429, "Der Pi verarbeitet bereits ein Bild. Bitte später erneut versuchen.")
+    if workers:
+        raise HTTPException(429, "Der Pi verarbeitet bereits ein EKG. Bitte später erneut versuchen.")
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > max_upload:
             raise HTTPException(413, "Das Bild darf höchstens 4 MB groß sein.")
         body.extend(chunk)
-    if workers or len(jobs) >= 5:
-        raise HTTPException(429, "Der Pi verarbeitet bereits ein Bild. Bitte später erneut versuchen.")
+    reserve_job_slot()
     job_id = uuid4().hex
     jobs[job_id] = {"state": "processing"}
     task = asyncio.create_task(process(job_id, bytes(body), content_type == RAW_ECG_TYPE))
