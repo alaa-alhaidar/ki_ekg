@@ -72,6 +72,11 @@ Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
 gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
 Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
 
+Unter „Rhythmus pro Schlag“ zeigt `discordantLeads` technische Hinweise auf
+einzelne Ableitungen, deren QRS-Form von beiden ähnlichen Nachbarschlägen
+abweicht. Der Hinweis verändert die Schlagklassifikation nicht. Eine leere
+Liste bedeutet, dass die Prüfung keine solche Abweichung gemeldet hat.
+
 ### Intervallschätzungen im Web
 
 P-Dauer und T-Dauer messen vom jeweiligen Wellenbeginn bis zum Wellenende.

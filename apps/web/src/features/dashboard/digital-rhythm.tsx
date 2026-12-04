@@ -32,6 +32,7 @@ export type RhythmReport = {
     rrAfterMs: number | null;
     prematurityPct: number | null;
     shape: keyof typeof shapeLabels;
+    discordantLeads?: string[];
     previousSimilarity: number | null;
     nextSimilarity: number | null;
     pEvidence: keyof typeof pLabels;
@@ -85,7 +86,9 @@ export function DigitalRhythm({ report }: { report: RhythmReport }) {
                 <td>{number(beat.rrBeforeMs)} / {number(beat.rrAfterMs)}</td>
                 <td>{number(beat.prematurityPct)}</td>
                 <td>{shapeLabels[beat.shape]}{beat.previousSimilarity !== null || beat.nextSimilarity !== null
-                  ? ` (${number(beat.previousSimilarity)} / ${number(beat.nextSimilarity)})` : ""}</td>
+                  ? ` (${number(beat.previousSimilarity)} / ${number(beat.nextSimilarity)})` : ""}
+                  {!!beat.discordantLeads?.length && <div>Formabweichung in {beat.discordantLeads.join(", ")}</div>}
+                </td>
                 <td>{pLabels[beat.pEvidence]}</td>
                 <td>{beatLabels[beat.kind]}</td>
               </tr>

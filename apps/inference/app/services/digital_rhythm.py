@@ -165,6 +165,35 @@ def analyze_digital_rhythm(
             for offset in range(2 * lag + 1)
         )
 
+    def lead_correlations(i: int, j: int) -> dict[str, float] | None:
+        """Per-lead QRS agreement; do not hide one inverted lead in a median."""
+        if i < 0 or j < 0 or i >= len(windows) or j >= len(windows):
+            return None
+        if windows[i] is None or windows[j] is None:
+            return None
+        good = quality[i] & quality[j]
+        if good.sum() < min(2, len(indices)):
+            return None
+        lag = max(1, round(0.012 * rate))
+        first = windows[i][lag:-lag]
+        result = {}
+        for column in np.flatnonzero(good):
+            a = first[:, column]
+            a = a - a.mean()
+            anorm = np.linalg.norm(a)
+            if anorm <= 1e-8:
+                continue
+            scores = []
+            for offset in range(2 * lag + 1):
+                b = windows[j][offset:offset + len(a), column]
+                b = b - b.mean()
+                bnorm = np.linalg.norm(b)
+                if bnorm > 1e-8:
+                    scores.append(float(np.dot(a, b) / (anorm * bnorm)))
+            if scores:
+                result[names[column]] = float(max(scores))
+        return result or None
+
     similarities = [compare(i - 1, i) for i in range(len(peaks))]
     p_waves = [
         _p_evidence(values[:, quality[i]], [name for name, good in zip(names, quality[i]) if good],
@@ -186,6 +215,17 @@ def analyze_digital_rhythm(
         previous_score = similarities[i]
         next_score = similarities[i + 1] if i + 1 < len(peaks) else None
         neighbors = compare(i - 1, i + 1)
+        # Only flag an isolated channel change if the surrounding beats agree.
+        # This is a morphology warning, not a PVC diagnosis.
+        discordant_leads = []
+        if neighbors is not None and neighbors >= 0.85:
+            prior_channels = lead_correlations(i - 1, i)
+            next_channels = lead_correlations(i, i + 1)
+            if prior_channels and next_channels:
+                discordant_leads = sorted(
+                    name for name in prior_channels.keys() & next_channels.keys()
+                    if prior_channels[name] < 0.40 and next_channels[name] < 0.40
+                )
         common = quality[i - 1] & quality[i] & quality[i + 1] if 0 < i < len(peaks) - 1 else None
         context = (
             common is not None and common.sum() >= 2 and neighbors is not None and neighbors >= 0.85
@@ -226,6 +266,7 @@ def analyze_digital_rhythm(
             "rrAfterMs": round(following) if following is not None else None,
             "prematurityPct": round(early, 1) if early is not None else None,
             "shape": shape,
+            "discordantLeads": discordant_leads,
             "previousSimilarity": round(previous_score, 2) if previous_score is not None else None,
             "nextSimilarity": round(next_score, 2) if next_score is not None else None,
             "pEvidence": "present" if p_peak is not None else "unconfirmed" if usable_p else "unassessable",
