@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from matplotlib.figure import Figure
 from matplotlib.ticker import MultipleLocator
 import numpy as np
+from app.services.digital_rhythm import BEAT_MARKERS
 from app.services.neurokit_ecg import measure_digital
 
 RAW_ECG_TYPE = "application/octet-stream"
@@ -75,8 +76,12 @@ def analyze_raw(payload: bytes) -> dict:
         visible = np.concatenate(strips)
         extents.append((min(0, float(visible.min())), max(0, float(visible.max()))))
     rhythm = voltage_mm[:, names.index("II")]
+    marked_beats = [
+        beat for beat in assessment.get("rhythmAnalysis", {}).get("beats", [])
+        if beat["kind"] in BEAT_MARKERS and beat["rMs"] / 1000 <= time[-1]
+    ]
     baselines = [0.0]
-    top_edge = max(13, float(rhythm.max()) + 4)
+    top_edge = max(13, float(rhythm.max()) + (7 if marked_beats else 4))
     for low, high in reversed(extents):
         baseline = np.ceil(top_edge - low + 1)
         baselines.append(baseline)
@@ -113,6 +118,14 @@ def analyze_raw(payload: bytes) -> dict:
             baseline = baselines[3 - row]
             draw_strip(lead, column * 2.5, (column + 1) * 2.5, baseline)
     draw_strip("II", 0, 10, 0)
+    for beat in marked_beats:
+        seconds = beat["rMs"] / 1000
+        sample = min(len(rhythm) - 1, round(seconds * rate))
+        axis.annotate(
+            BEAT_MARKERS[beat["kind"]], (seconds * mm_per_second, rhythm[sample]),
+            xytext=(0, 5), textcoords="offset points", ha="center", va="bottom",
+            fontsize=8, weight="bold", color="#982629",
+        )
     axis.plot([-13, -10, -10, -5, -5, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
     axis.text(-10, 12, "1 mV", fontsize=7)
     axis.set(xlim=(x_min, x_max), ylim=(y_min, y_max),

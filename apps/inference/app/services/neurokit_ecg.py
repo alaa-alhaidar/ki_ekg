@@ -3,6 +3,7 @@
 import neurokit2 as nk
 import numpy as np
 
+from app.services.digital_rhythm import analyze_digital_rhythm
 from app.services.median_ecg import measure_median_beat
 from app.services.qrs_onset_validation import validate_neurokit_intervals
 from app.services.validated_output import summarize_validated_intervals
@@ -49,6 +50,7 @@ def measure_digital(
         **summarize_validated_intervals([]),
     }
     result["quality"]["total_beats"] = int(peaks.size)
+    result["rhythmAnalysis"] = analyze_digital_rhythm(signals, rate, peaks, lead_names, result["heartRate"])
     result["medianBeat"] = measure_median_beat(signals, rate, peaks, lead_names)
     try:
         _, waves = nk.ecg_delineate(clean, peaks, sampling_rate=rate, method="dwt")
