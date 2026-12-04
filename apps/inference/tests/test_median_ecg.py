@@ -69,5 +69,7 @@ def test_median_uses_detected_points_even_without_cross_lead_consensus(monkeypat
 
     monkeypatch.setattr(median_ecg, "_delineate", detected_points)
     result = measure_median_beat(samples, 100, peaks, LEADS)
-    assert result["intervals"] == {"pq_ms": 120, "qrs_ms": None, "qt_ms": 290}
+    assert result["intervals"] == {
+        "p_duration_ms": None, "pq_ms": 120, "qrs_ms": None, "t_duration_ms": None, "qt_ms": 290,
+    }
     assert "Pa" in {marker["letter"] for marker in result["markers"]}

@@ -2,14 +2,14 @@
 
 import numpy as np
 
-from app.services.interval_estimates import INTERVALS, estimate_intervals, wave_markers
+from app.services.interval_estimates import INTERVALS, estimate_intervals, interval_spans, wave_markers
 from app.services.qrs_onset_validation import (
     DEFAULT_LEADS,
     _per_lead_onset,
     _slow_wave_edges,
 )
 
-BOUNDARIES = ("p_onset", "qrs_onset", "qrs_offset", "t_offset")
+BOUNDARIES = ("p_onset", "p_offset", "qrs_onset", "qrs_offset", "t_onset", "t_offset")
 
 
 def _morphology_group(windows: np.ndarray, r: int, rate: int) -> list[int]:
@@ -67,10 +67,12 @@ def _delineate(template: np.ndarray, r: int, rate: int, lead_names: list[str]) -
         edges = _slow_wave_edges(signal[:max(0, right)], rate)
         if edges is not None:
             estimates["p_onset"][name] = edges[0]
+            estimates["p_offset"][name] = edges[1]
             estimates["p_peak"][name] = apex(signal, *edges)
         left = offset + round(0.06 * rate) if offset is not None else r + round(0.10 * rate)
         edges = _slow_wave_edges(signal[left:], rate)
         if edges is not None:
+            estimates["t_onset"][name] = left + edges[0]
             estimates["t_offset"][name] = left + edges[1]
             estimates["t_peak"][name] = apex(signal, left + edges[0], left + edges[1])
     return estimates
@@ -131,14 +133,15 @@ def measure_median_beat(
         },
     })
     for name in BOUNDARIES:
-        point = points[name]
-        votes = full[name]
+        point = points.get(name)
+        votes = full.get(name, {})
         result["boundaries"][name] = {
             "positionMs": ms(point - before) if point is not None else None,
             "supportingLeads": list(votes),
             "leadSpreadMs": ms(max(votes.values()) - min(votes.values())) if len(votes) > 1 else None,
         }
     result["intervals"] = estimate_intervals(points, rate)
+    result["intervalSpans"] = interval_spans(points, result["intervals"], before, rate)
     if any(value is not None for value in result["intervals"].values()):
         result["status"] = "research_estimate"
     return result

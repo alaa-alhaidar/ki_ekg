@@ -5,11 +5,12 @@ import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
 import { DigitalRhythm, type RhythmReport } from "./digital-rhythm";
 import { PWaveEvidence, type PWaveReport } from "./p-wave-evidence";
+import { intervalLabels, type IntervalValues } from "./interval-spans";
 
 type DigitizationResult = {
   plot: string;
   plotType?: "image/jpeg";
-  assessment: {
+  assessment: IntervalValues & {
     status: "complete" | "missing_lead" | "model_unavailable" | "short_model_unavailable" | "failed";
     lead?: string;
     heartRate?: number;
@@ -17,10 +18,7 @@ type DigitizationResult = {
     rPeaksMs?: number[];
     durationMs?: number;
     trace?: number[];
-    pq_ms?: number | null;
-    qrs_ms?: number | null;
-    qt_ms?: number | null;
-    intervalEstimateCounts?: Record<"pq_ms" | "qrs_ms" | "qt_ms", number>;
+    intervalEstimateCounts?: IntervalValues;
     measuredBeat?: MeasuredBeatData;
     medianBeat?: MedianBeatData;
     rhythmAnalysis?: RhythmReport;
@@ -174,7 +172,7 @@ export function ImagePrototype() {
           {measurement.pWaveAnalysis && <PWaveEvidence report={measurement.pWaveAnalysis} />}
           {pair && (
             <dl className="model-classes" aria-label="Algorithmische Intervallschätzungen aus Einzelschlägen">
-              {([["PQ", "pq_ms"], ["QRS", "qrs_ms"], ["QT", "qt_ms"]] as const).map(([label, key]) => {
+              {intervalLabels.map(([label, key]) => {
                 const ms = measurement[key];
                 const beats = measurement.intervalEstimateCounts?.[key];
                 const estimated = typeof ms === "number" && Number.isFinite(ms);

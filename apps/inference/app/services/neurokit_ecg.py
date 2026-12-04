@@ -4,7 +4,7 @@ import neurokit2 as nk
 import numpy as np
 
 from app.services.digital_rhythm import analyze_digital_rhythm
-from app.services.interval_estimates import INTERVALS, estimate_intervals, wave_markers
+from app.services.interval_estimates import INTERVALS, estimate_intervals, interval_spans, wave_markers
 from app.services.median_ecg import measure_median_beat
 from app.services.p_wave import analyze_p_waves
 
@@ -12,9 +12,11 @@ from app.services.p_wave import analyze_p_waves
 WAVE_KEYS = {
     "p_onset": "ECG_P_Onsets",
     "p_peak": "ECG_P_Peaks",
+    "p_offset": "ECG_P_Offsets",
     "qrs_onset": "ECG_R_Onsets",
     "qrs_offset": "ECG_R_Offsets",
     "t_peak": "ECG_T_Peaks",
+    "t_onset": "ECG_T_Onsets",
     "t_offset": "ECG_T_Offsets",
 }
 
@@ -73,7 +75,7 @@ def measure_digital(
     counts = {}
     for key in INTERVALS:
         available = [beat[key] for beat in estimates if beat[key] is not None]
-        result[key] = round(float(np.median(available)), 3) if available else None
+        result[key] = round(float(np.median(available))) if available else None
         counts[key] = len(available)
     result["intervalEstimateCounts"] = counts
     for wave, beat in zip(result["pWaveAnalysis"]["beats"], estimates):
@@ -94,14 +96,6 @@ def measure_digital(
         "rPeakMs": round((r - left) * 1000 / rate, 3),
         "samplesMv": samples[left:right].round(5).tolist(),
         "markers": wave_markers(beat, r, left, rate),
-        "intervals": [
-            {
-                "label": key.removesuffix("_ms").upper(),
-                "startMs": round((beat[start] - left) * 1000 / rate, 3),
-                "endMs": round((beat[end] - left) * 1000 / rate, 3),
-                "ms": estimates[index][key],
-            }
-            for key, (start, end) in INTERVALS.items() if estimates[index][key] is not None
-        ],
+        "intervals": interval_spans(beat, estimates[index], left, rate),
     }
     return result

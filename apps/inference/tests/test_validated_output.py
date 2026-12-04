@@ -91,7 +91,9 @@ def test_measurement_uses_one_available_estimate_without_validation_gate(monkeyp
     partial = neurokit_ecg.measure_digital(lead_ii, 100, signals, LEADS)
     assert partial["pq_ms"] is None and partial["qrs_ms"] is None
     assert partial["qt_ms"] == 450
-    assert partial["intervalEstimateCounts"] == {"pq_ms": 0, "qrs_ms": 0, "qt_ms": 1}
+    assert partial["intervalEstimateCounts"] == {
+        "p_duration_ms": 0, "pq_ms": 0, "qrs_ms": 0, "t_duration_ms": 0, "qt_ms": 1,
+    }
     for key in ("heartRate", "rrMs", "rPeaksMs", "rhythmAnalysis"):
         assert partial[key] == original[key]
     assert {marker["letter"] for marker in partial["measuredBeat"]["markers"]} == {"QRS", "Te"}

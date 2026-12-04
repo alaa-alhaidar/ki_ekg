@@ -23,6 +23,8 @@ def reference_beats(annotation) -> list[dict]:
             "qrs_onset": onset,
             "qrs_offset": offset,
             "p_onset": waves[i - 1][1] if i and waves[i - 1][0] == "p" else None,
+            "p_offset": waves[i - 1][3] if i and waves[i - 1][0] == "p" else None,
+            "t_onset": waves[i + 1][1] if i + 1 < len(waves) and waves[i + 1][0] == "t" else None,
             "t_offset": waves[i + 1][3] if i + 1 < len(waves) and waves[i + 1][0] == "t" else None,
         }
         for i, (kind, onset, peak, offset) in enumerate(waves)

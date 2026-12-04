@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import type { WaveMarker } from "./measured-beat";
+import { intervalLabels, IntervalSpans, type IntervalSpan, type IntervalValues } from "./interval-spans";
 
-const intervals = [["PQ", "pq_ms"], ["QRS", "qrs_ms"], ["QT", "qt_ms"]] as const;
 const boundaries = [
-  ["P-Beginn", "p_onset"], ["QRS-Beginn", "qrs_onset"],
-  ["QRS-Ende", "qrs_offset"], ["T-Ende", "t_offset"],
+  ["P-Beginn", "p_onset"], ["P-Ende", "p_offset"], ["QRS-Beginn", "qrs_onset"],
+  ["QRS-Ende", "qrs_offset"], ["T-Beginn", "t_onset"], ["T-Ende", "t_offset"],
 ] as const;
 
-type IntervalKey = typeof intervals[number][1];
 type BoundaryKey = typeof boundaries[number][1];
 type Boundary = {
   positionMs: number | null;
@@ -28,7 +27,8 @@ export type MedianBeatData = {
   leads?: Record<string, { originalMv: number[]; medianMv: number[] }>;
   boundaries?: Record<BoundaryKey, Boundary>;
   markers?: WaveMarker[];
-  intervals: Record<IntervalKey, number | null>;
+  intervalSpans?: IntervalSpan[];
+  intervals: IntervalValues;
 };
 
 const number = (value: number) => value.toLocaleString("de-DE");
@@ -37,7 +37,7 @@ const format = (value?: number | null) => value == null ? "Nicht bestimmbar" : `
 export function MedianBeat({ beat, originalLead, single }: {
   beat: MedianBeatData;
   originalLead?: string;
-  single: Partial<Record<IntervalKey, number | null>>;
+  single: IntervalValues;
 }) {
   const [selected, setSelected] = useState(originalLead ?? "II");
   const leads = Object.keys(beat.leads ?? {});
@@ -62,8 +62,8 @@ export function MedianBeat({ beat, originalLead, single }: {
           {leads.map((name) => <option key={name}>{name}</option>)}
         </select></label>
         <figure>
-          <figcaption><span className="median-original">Original bei {number((beat.originalRPeakMs ?? 0) / 1000)} s</span> · <strong>Median</strong> · R = 0 ms</figcaption>
-          <svg viewBox="0 0 600 122" role="img" aria-label={`Original und Median in Ableitung ${lead}, an R ausgerichtet`}>
+          <figcaption><span className="median-original">Originalschlag</span> · <strong>Median-Schlag</strong> · an R ausgerichtet</figcaption>
+          <svg viewBox={`0 0 600 ${beat.intervalSpans?.length ? 183 : 122}`} role="img" aria-label={`Original und Median in Ableitung ${lead}, an R ausgerichtet`}>
             <polyline points={trace(signal.originalMv)} fill="none" stroke="#64748b" strokeWidth="1.5" />
             <polyline points={trace(signal.medianMv)} fill="none" stroke="#075746" strokeWidth="2" />
             {beat.markers?.map(({ letter, timeMs, description }) => {
@@ -74,27 +74,31 @@ export function MedianBeat({ beat, originalLead, single }: {
                 <title>{description}</title>{letter}
               </text>;
             })}
+            <IntervalSpans spans={beat.intervalSpans ?? []} x={x} top={119} rowHeight={23} />
           </svg>
         </figure>
       </> : <p>Zu wenige Schläge mit übereinstimmender Form für einen Median.</p>}
       <div className="median-table">
         <table>
           <thead><tr><th>Intervall</th><th>NeuroKit2-Schätzung aus Einzelschlägen</th><th>Median-Schlag-Schätzung</th></tr></thead>
-          <tbody>{intervals.map(([label, key]) => <tr key={key}>
+          <tbody>{intervalLabels.map(([label, key]) => <tr key={key}>
             <th scope="row">{label}</th><td>{format(single[key])}</td><td>{format(beat.intervals[key])}</td>
           </tr>)}</tbody>
         </table>
-        {beat.boundaries && (
+        {beat.boundaries && Object.keys(beat.boundaries).length > 0 && (
+          <details>
+          <summary>Messpunkte und Ableitungen</summary>
           <table>
-            <thead><tr><th>Geschätzter Messpunkt</th><th>Relativ zu R</th><th>Ableitungen</th><th>Streuung</th></tr></thead>
+            <thead><tr><th>Geschätzter Messpunkt</th><th>Erkannt</th><th>Ableitungen</th><th>Streuung</th></tr></thead>
             <tbody>{boundaries.map(([label, key]) => {
               const point = beat.boundaries?.[key];
               return <tr key={key}>
-                <th scope="row">{label}</th><td>{format(point?.positionMs)}</td>
+                <th scope="row">{label}</th><td>{point?.positionMs == null ? "Nicht bestimmbar" : "Ja"}</td>
                 <td>{point?.supportingLeads?.join(", ") || "–"}</td><td>{point?.leadSpreadMs == null ? "–" : format(point.leadSpreadMs)}</td>
               </tr>;
             })}</tbody>
           </table>
+          </details>
         )}
       </div>
       <p className="muted">Alle Intervalle sind algorithmische Schätzungen. „Nicht bestimmbar“ bedeutet, dass ein benötigter Messpunkt fehlt oder die Punkte zeitlich nicht zusammenpassen.</p>

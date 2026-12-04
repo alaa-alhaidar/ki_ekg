@@ -1,3 +1,5 @@
+import { intervalLabels, IntervalSpans, type IntervalSpan } from "./interval-spans";
+
 export type WaveMarker = { timeMs: number; letter: string; description: string };
 
 export type MeasuredBeatData = {
@@ -6,7 +8,7 @@ export type MeasuredBeatData = {
   rPeakMs?: number;
   samplesMv: number[];
   markers?: WaveMarker[];
-  intervals: { label: string; ms: number }[];
+  intervals: IntervalSpan[];
 };
 
 export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: string }) {
@@ -18,18 +20,18 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
   const waveformBottom = top - Math.min(0, ...beat.samplesMv) * 10;
   const scaleY = 5 * Math.ceil(top / 5);
   const scaleX = width - 15;
-  const height = Math.ceil((waveformBottom + 5) / 5) * 5;
+  const gridHeight = Math.ceil((waveformBottom + 5) / 5) * 5;
+  const height = gridHeight + (beat.intervals.length ? 18 : 0);
   const points = beat.markers ?? (beat.rPeakMs === undefined ? [] : [
     { timeMs: beat.rPeakMs, letter: "QRS", description: "R-Zacke im QRS-Komplex" },
   ]);
-  const intervals = ["PQ", "QRS", "QT"];
 
   return (
     <figure className="measured-beat">
       <figcaption>
         <strong>EKG-Einzelschlag · algorithmische Schätzungen</strong>
-        <span className="muted">Ableitung {lead} · Ausschnitt ab {(beat.startMs / 1000).toLocaleString("de-DE")} s · 25 mm/s · 10 mm/mV</span>
-        <span className="muted">{intervals.map((label) => {
+        <span className="muted">Ableitung {lead} · 25 mm/s · 10 mm/mV</span>
+        <span className="muted">{intervalLabels.map(([label]) => {
           const value = beat.intervals.find((interval) => interval.label === label)?.ms;
           return `${label} ${value == null ? "Nicht bestimmbar" : `${value.toLocaleString("de-DE")} ms`}`;
         }).join(" · ")}</span>
@@ -44,7 +46,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
             <path d="M5 0H0V5" fill="none" stroke="#c44c56" strokeWidth="0.15" />
           </pattern>
         </defs>
-        <rect width={width} height={height} fill="url(#beat-grid)" />
+        <rect width={width} height={gridHeight} fill="url(#beat-grid)" />
         <polyline fill="none" stroke="#191919" strokeWidth="0.2" points={beat.samplesMv.map(
           (sample, i) => `${x(i * beat.stepMs)},${top - sample * 10}`
         ).join(" ")} />
@@ -63,6 +65,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
           <text x="0" y="-11">10 mm / 1 mV</text>
           <text x="0" y="2.2">5 mm / 200 ms</text>
         </g>
+        <IntervalSpans spans={beat.intervals} x={x} top={gridHeight + 3} rowHeight={4.5} />
       </svg>
     </figure>
   );
