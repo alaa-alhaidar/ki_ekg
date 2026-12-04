@@ -107,6 +107,13 @@ main { padding-bottom: 4rem; }
 .measured-beat { margin: 0.6rem auto 0; width: min(100%, 38rem); }
 .measured-beat figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 0.8rem; margin-bottom: 0.45rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; }
+.ecg-beat-heading { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ecg-info-button { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--accent); font: inherit; font-size: 1.25rem; cursor: pointer; }
+.ecg-info-button:hover, .ecg-info-button:focus-visible { background: #e5eeea; }
+.ecg-info-dialog { width: min(94vw, 70rem); max-height: 92dvh; padding: clamp(0.65rem, 2vw, 1rem); border: 1px solid var(--line); border-radius: 0.8rem; color: inherit; background: white; }
+.ecg-info-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.ecg-info-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
+.ecg-info-dialog img { display: block; width: 100%; max-height: calc(92dvh - 5.5rem); height: auto; object-fit: contain; }
 .median-beat { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.7rem; }
 .median-beat summary { cursor: pointer; font-weight: 700; }
 .median-beat figure { margin: 0.65rem auto; max-width: 46rem; }

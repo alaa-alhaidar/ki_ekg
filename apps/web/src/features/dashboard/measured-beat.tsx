@@ -1,3 +1,4 @@
+import { EcgInfo } from "./ecg-info";
 import { intervalLabels, IntervalSpans, waveDurationLabel, type IntervalSpan } from "./interval-spans";
 
 export type WaveMarker = { timeMs: number; letter: string; description: string };
@@ -29,7 +30,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
   return (
     <figure className="measured-beat">
       <figcaption>
-        <strong>EKG-Einzelschlag · algorithmische Schätzungen</strong>
+        <span className="ecg-beat-heading"><strong>EKG-Einzelschlag · algorithmische Schätzungen</strong><EcgInfo /></span>
         <span className="muted">Ableitung {lead} · 25 mm/s · 10 mm/mV</span>
         <span className="muted">{intervalLabels.map(([label]) => {
           const value = beat.intervals.find((interval) => interval.label === label)?.ms;
