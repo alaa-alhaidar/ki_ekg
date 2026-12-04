@@ -95,8 +95,9 @@ angegeben. Alle Angaben sind algorithmische Schätzungen.
   NeuroKit2-PQ nicht. R-Zacken, Herzfrequenz, RR-Abstände und Rhythmusanalyse
   behalten ihre Berechnung.
 - Das Frontend trennt Einzelschlag und Median-Schlag, markiert die Wellen auf
-  beiden Kurven und zeigt die ermittelten Dauern als farbige Spannen unter dem
-  Signal. Bei fehlenden Intervallen steht „Nicht bestimmbar“. Die
+  beiden Kurven und beschriftet die ermittelten Dauern direkt am Signal.
+  Farbige Spannen bleiben innerhalb der Grafik. Bei fehlenden Intervallen
+  steht „Nicht bestimmbar“. Die
   früheren Prüfschwellen und Freigabequoten gelten nur für historische
   Vergleichstests und sind aus dem aktiven Messpfad entfernt.
 - Die Backend-Tests decken fehlende Punkte, eine einzelne verfügbare Schätzung,

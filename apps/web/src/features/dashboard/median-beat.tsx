@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { WaveMarker } from "./measured-beat";
-import { intervalLabels, IntervalSpans, type IntervalSpan, type IntervalValues } from "./interval-spans";
+import { intervalLabels, IntervalSpans, waveDurationLabel, type IntervalSpan, type IntervalValues } from "./interval-spans";
 
 const boundaries = [
   ["P-Beginn", "p_onset"], ["P-Ende", "p_offset"], ["QRS-Beginn", "qrs_onset"],
@@ -63,7 +63,7 @@ export function MedianBeat({ beat, originalLead, single }: {
         </select></label>
         <figure>
           <figcaption><span className="median-original">Originalschlag</span> · <strong>Median-Schlag</strong> · an R ausgerichtet</figcaption>
-          <svg viewBox={`0 0 600 ${beat.intervalSpans?.length ? 183 : 122}`} role="img" aria-label={`Original und Median in Ableitung ${lead}, an R ausgerichtet`}>
+          <svg viewBox={`0 0 600 ${beat.intervalSpans?.length ? 150 : 122}`} role="img" aria-label={`Original und Median in Ableitung ${lead}, an R ausgerichtet`}>
             <polyline points={trace(signal.originalMv)} fill="none" stroke="#64748b" strokeWidth="1.5" />
             <polyline points={trace(signal.medianMv)} fill="none" stroke="#075746" strokeWidth="2" />
             {beat.markers?.map(({ letter, timeMs, description }) => {
@@ -71,10 +71,10 @@ export function MedianBeat({ beat, originalLead, single }: {
               if (sample === undefined) return null;
               return <text key={letter} x={x(timeMs)} y={y(sample) - 7} textAnchor="middle" fontSize="12"
                 fontWeight="bold" fill="#075746" stroke="#fff" strokeWidth="2" paintOrder="stroke">
-                <title>{description}</title>{letter}
+                <title>{description}</title>{waveDurationLabel(letter, beat.intervalSpans ?? [])}
               </text>;
             })}
-            <IntervalSpans spans={beat.intervalSpans ?? []} x={x} top={119} rowHeight={23} />
+            <IntervalSpans spans={beat.intervalSpans ?? []} x={x} top={105} rowHeight={16} />
           </svg>
         </figure>
       </> : <p>Zu wenige Schläge mit übereinstimmender Form für einen Median.</p>}

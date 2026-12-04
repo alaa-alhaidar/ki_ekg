@@ -15,6 +15,12 @@ const styles: Record<string, { row: number; color: string }> = {
   QT: { row: 2, color: "#1d5e98" },
 };
 
+export function waveDurationLabel(letter: string, spans: IntervalSpan[]) {
+  const label = { P: "P-Dauer", Pa: "P-Dauer", QRS: "QRS", T: "T-Dauer", Te: "T-Dauer" }[letter];
+  const interval = spans.find((span) => span.label === label);
+  return interval ? `${letter} ${interval.ms.toLocaleString("de-DE")} ms` : letter;
+}
+
 export function IntervalSpans({ spans, x, top, rowHeight }: {
   spans: IntervalSpan[];
   x: (ms: number) => number;
@@ -28,14 +34,15 @@ export function IntervalSpans({ spans, x, top, rowHeight }: {
     const start = x(startMs), end = x(endMs), y = top + rowHeight * style.row;
     const text = `${label} ${ms.toLocaleString("de-DE")} ms`;
     const fontSize = rowHeight * 0.37;
-    const short = label === "P-Dauer" ? "P" : label === "T-Dauer" ? "T" : label;
-    const visibleText = end - start >= text.length * fontSize * 0.55 ? text : short;
     return <g key={label} fill={style.color}>
       <title>{text} (geschätzt)</title>
       <path d={`M${start} ${y - cap}V${y}H${end}V${y - cap}`} fill="none"
         stroke={style.color} strokeWidth={rowHeight * 0.06} />
-      <text x={(start + end) / 2} y={y + rowHeight * 0.55} textAnchor="middle"
-        fontSize={fontSize} fontWeight="600">{visibleText}</text>
+      {style.row > 0 && (
+        <text x={(start + end) / 2} y={y + rowHeight * 0.55} textAnchor="middle"
+          fontSize={fontSize} fontWeight="600" stroke="white" strokeWidth={fontSize * 0.25}
+          paintOrder="stroke">{text}</text>
+      )}
     </g>;
   });
 }

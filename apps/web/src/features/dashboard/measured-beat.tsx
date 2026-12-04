@@ -1,4 +1,4 @@
-import { intervalLabels, IntervalSpans, type IntervalSpan } from "./interval-spans";
+import { intervalLabels, IntervalSpans, waveDurationLabel, type IntervalSpan } from "./interval-spans";
 
 export type WaveMarker = { timeMs: number; letter: string; description: string };
 
@@ -20,8 +20,8 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
   const waveformBottom = top - Math.min(0, ...beat.samplesMv) * 10;
   const scaleY = 5 * Math.ceil(top / 5);
   const scaleX = width - 15;
-  const gridHeight = Math.ceil((waveformBottom + 5) / 5) * 5;
-  const height = gridHeight + (beat.intervals.length ? 18 : 0);
+  const intervalTop = waveformBottom + 1.8;
+  const height = Math.ceil((waveformBottom + (beat.intervals.length ? 11 : 5)) / 5) * 5;
   const points = beat.markers ?? (beat.rPeakMs === undefined ? [] : [
     { timeMs: beat.rPeakMs, letter: "QRS", description: "R-Zacke im QRS-Komplex" },
   ]);
@@ -46,7 +46,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
             <path d="M5 0H0V5" fill="none" stroke="#c44c56" strokeWidth="0.15" />
           </pattern>
         </defs>
-        <rect width={width} height={gridHeight} fill="url(#beat-grid)" />
+        <rect width={width} height={height} fill="url(#beat-grid)" />
         <polyline fill="none" stroke="#191919" strokeWidth="0.2" points={beat.samplesMv.map(
           (sample, i) => `${x(i * beat.stepMs)},${top - sample * 10}`
         ).join(" ")} />
@@ -55,8 +55,8 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
           if (sample === undefined) return null;
           return (
             <text key={letter} x={x(ms)} y={top - sample * 10 - 1.5} textAnchor="middle"
-              fontSize="2" fontWeight="bold" fill="#075746" stroke="#fff" strokeWidth="0.35" paintOrder="stroke">
-              <title>{description}</title>{letter}
+              fontSize="1.55" fontWeight="bold" fill="#075746" stroke="#fff" strokeWidth="0.35" paintOrder="stroke">
+              <title>{description}</title>{waveDurationLabel(letter, beat.intervals)}
             </text>
           );
         })}
@@ -65,7 +65,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
           <text x="0" y="-11">10 mm / 1 mV</text>
           <text x="0" y="2.2">5 mm / 200 ms</text>
         </g>
-        <IntervalSpans spans={beat.intervals} x={x} top={gridHeight + 3} rowHeight={4.5} />
+        <IntervalSpans spans={beat.intervals} x={x} top={intervalTop} rowHeight={3.2} />
       </svg>
     </figure>
   );
