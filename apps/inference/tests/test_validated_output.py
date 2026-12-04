@@ -74,36 +74,24 @@ def test_empty_input_is_safe():
     assert out["pq_ms"] is None
 
 
-def test_measurement_hides_rejected_intervals_and_preserves_rhythm(monkeypatch):
+def test_measurement_uses_one_available_estimate_without_validation_gate(monkeypatch):
     signals = fixture()
     lead_ii = signals[:, 1]
-    original = neurokit_ecg.measure_digital(lead_ii, 100, signals, LEADS, include_diagnostics=True)
+    original = neurokit_ecg.measure_digital(lead_ii, 100, signals, LEADS)
     assert original["heartRate"] == 63.8
     assert original["rrMs"] == [930, 920, 930, 940, 960, 960, 940, 910, 970]
-    assert len(original["onsetValidation"]) == 10
-    diagnostics = original["validationDiagnostics"]
-    assert diagnostics["accepted_qrs_onsets"] == 3
-    assert diagnostics["valid_interval_counts_before_aggregate_gate"] == {
-        "pq_ms": 0, "qrs_ms": 3, "qt_ms": 2,
-    }
-    beat = next(b for b in original["onsetValidation"] if b["rpeak_sample"] == 393)
-    assert beat["original_neurokit"]["qrs_onset"] == 382
-    assert beat["onset_validation"]["consensus_sample"] == 391
-    assert beat["onset_delta_ms"] == -90
-    assert not beat["onset_validation"]["accepted"]
-    assert all(beat[key] is None for key in ("pq_ms", "qrs_ms", "qt_ms"))
-    assert all(original[key] is None for key in ("pq_ms", "qrs_ms", "qt_ms"))
-    assert {interval["label"] for interval in original["measuredBeat"]["intervals"]} == {"QRS", "QT"}
 
-    def rejected_intervals(_signals, _rate, peaks, _waves, _leads):
-        return [b(False, 65, 150, 420, "disagreement") for _ in peaks]
+    def partial_delineation(_samples, peaks, **_kwargs):
+        begin = np.full(len(peaks), np.nan)
+        end = begin.copy()
+        begin[3], end[3] = 382, 427
+        return None, {"ECG_R_Onsets": begin, "ECG_T_Offsets": end, "ECG_P_Onsets": [1]}
 
-    monkeypatch.setattr(neurokit_ecg, "validate_neurokit_intervals", rejected_intervals)
-    rejected = neurokit_ecg.measure_digital(lead_ii, 100, signals, LEADS)
-    assert "validationDiagnostics" not in rejected
-    for key in ("heartRate", "rrMs", "rPeaksMs"):
-        assert rejected[key] == original[key]
-    assert all(rejected[key] is None for key in ("pq_ms", "qrs_ms", "qt_ms"))
-    assert rejected["quality"]["accepted_qrs_onset"] == 0
-    assert rejected["measuredBeat"]["samplesMv"]
-    assert rejected["measuredBeat"]["intervals"] == []
+    monkeypatch.setattr(neurokit_ecg.nk, "ecg_delineate", partial_delineation)
+    partial = neurokit_ecg.measure_digital(lead_ii, 100, signals, LEADS)
+    assert partial["pq_ms"] is None and partial["qrs_ms"] is None
+    assert partial["qt_ms"] == 450
+    assert partial["intervalEstimateCounts"] == {"pq_ms": 0, "qrs_ms": 0, "qt_ms": 1}
+    for key in ("heartRate", "rrMs", "rPeaksMs", "rhythmAnalysis"):
+        assert partial[key] == original[key]
+    assert {marker["letter"] for marker in partial["measuredBeat"]["markers"]} == {"QRS", "Te"}

@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 
 from app.services.neurokit_ecg import measure_digital
-from app.services.p_wave import analyze_p_waves, apply_pq_quality
+from app.services.p_wave import analyze_p_waves
 
 
 RATE = 500
@@ -21,7 +21,7 @@ def fixture(shift_one=False):
     return values, peaks
 
 
-def test_p_wave_is_independent_of_qrs_release():
+def test_p_wave_evidence_uses_its_own_signal_points():
     signals, peaks = fixture()
     report = analyze_p_waves(signals, RATE, peaks, LEADS, {"selectedRPeaksMs": (peaks * 2).tolist()})
     wave = report["beats"][2]
@@ -29,16 +29,6 @@ def test_p_wave_is_independent_of_qrs_release():
     assert wave["onsetMs"] < wave["peakMs"] < wave["offsetMs"] < wave["rMs"]
     assert wave["onsetValidated"]
     assert "II" in wave["supportingLeads"]
-    qrs_rejected = {"onset_validation": {"accepted": False, "reason": "neurokit_multilead_disagreement"}}
-    apply_pq_quality(wave, qrs_rejected, RATE)
-    assert wave["onsetValidated"] and wave["pqMs"] is None
-    assert wave["pqReason"] == "neurokit_multilead_disagreement"
-    qrs_accepted = {
-        "onset_validation": {"accepted": True, "onset_sample": int(peaks[2] - 15)},
-        "original_neurokit": {"p_onset": round(wave["onsetMs"] / 2)},
-    }
-    apply_pq_quality(wave, qrs_accepted, RATE)
-    assert wave["pqMs"] == (peaks[2] - 15) * 2 - wave["onsetMs"]
 
 
 def test_displaced_p_detection_does_not_validate_against_the_other_beats():
@@ -60,11 +50,12 @@ def test_one_lead_does_not_establish_presence_and_missing_median_stays_uncertain
     assert not any(beat["onsetValidated"] for beat in no_median["beats"])
 
 
-def test_real_p_onset_can_be_supported_while_qrs_onset_rejects_pq():
+def test_real_p_wave_quality_does_not_gate_neurokit_pq_estimates():
     path = Path(__file__).parent / "fixtures" / "00001_lr.dat"
     x = np.fromfile(path, dtype="<i2").reshape(-1, 12) / 1000
     result = measure_digital(x[:, 1], 100, x, "I II III AVR AVL AVF V1 V2 V3 V4 V5 V6".split())
     wave = next(b for b in result["pWaveAnalysis"]["beats"] if b["rMs"] == 6790)
     assert wave["onsetValidated"] and wave["onsetMs"] < wave["peakMs"]
-    assert wave["pqMs"] is None and wave["pqReason"] == "qrs_overlaps_p_wave"
+    assert wave["pqMs"] == 40
+    assert any(not b["onsetValidated"] and b["pqMs"] is not None for b in result["pWaveAnalysis"]["beats"])
     assert result["heartRate"] == 63.8 and len(result["rrMs"]) == 9

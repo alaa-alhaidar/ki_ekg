@@ -67,7 +67,7 @@ def test_af_screen_abstains_on_short_capture():
     assert synthetic_strip(peaks)["atrialPattern"] == "possible_af"
 
 
-def test_existing_r_peaks_and_interval_results_are_kept():
+def test_existing_r_peaks_and_rhythm_are_kept_with_interval_estimates():
     path = Path(__file__).parent / "fixtures" / "00001_lr.dat"
     values = np.fromfile(path, dtype="<i2").reshape(-1, 12) / 1000
     result = measure_digital(values[:, 1], 100, values, LEADS)
@@ -76,5 +76,5 @@ def test_existing_r_peaks_and_interval_results_are_kept():
     report = result["rhythmAnalysis"]
     assert [beat["rMs"] for beat in report["beats"]] == result["rPeaksMs"]
     assert [beat["rrBeforeMs"] for beat in report["beats"][1:]] == result["rrMs"]
-    assert all(result[key] is None for key in ("pq_ms", "qrs_ms", "qt_ms"))
+    assert result["rhythmAnalysis"]["regularity"] == "regular"
     assert result["medianBeat"]["intervals"]["qrs_ms"] == 70

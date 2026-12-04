@@ -155,37 +155,5 @@ def analyze_p_waves(
             "medianOnsetRelativeMs": time_ms(median_onset),
             "reason": reason,
             "pqMs": None,
-            "pqReason": "qrs_onset_not_assessed",
         })
     return {"beats": beats}
-
-
-def apply_pq_quality(p_wave: dict, beat: dict, rate: int) -> None:
-    """Release PQ only when independent P evidence and the existing QRS gate agree."""
-    beat["pq_ms"] = None
-    qrs = beat["onset_validation"]
-    if not qrs["accepted"]:
-        p_wave["pqReason"] = qrs.get("reason", "qrs_onset_not_assessed")
-        return
-    if not p_wave["onsetValidated"]:
-        p_wave["pqReason"] = p_wave["reason"]
-        return
-    point = round(p_wave["onsetMs"] * rate / 1000)
-    original = beat["original_neurokit"]["p_onset"]
-    if original is not None and abs(original - point) > round(0.030 * rate):
-        p_wave["pqReason"] = "neurokit_p_onset_disagreement"
-        return
-    qrs_onset = qrs["onset_sample"]
-    if not point < qrs_onset or any(
-        p_wave[key] is not None and p_wave[key] >= qrs_onset * 1000 / rate
-        for key in ("peakMs", "offsetMs")
-    ):
-        p_wave["pqReason"] = "p_wave_overlaps_qrs"
-        return
-    duration = (qrs_onset - point) * 1000 / rate
-    if not 0 < duration <= 400:
-        p_wave["pqReason"] = "pq_outside_measurement_window"
-        return
-    p_wave["pqMs"] = beat["pq_ms"] = round(duration)
-    beat["pq_p_onset_sample"] = point
-    p_wave["pqReason"] = "supported"

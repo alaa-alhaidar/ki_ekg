@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { WaveMarker } from "./measured-beat";
 
 const intervals = [["PQ", "pq_ms"], ["QRS", "qrs_ms"], ["QT", "qt_ms"]] as const;
 const boundaries = [
@@ -13,9 +14,7 @@ type BoundaryKey = typeof boundaries[number][1];
 type Boundary = {
   positionMs: number | null;
   leadSpreadMs: number | null;
-  splitSpreadMs: number | null;
-  supportingLeads: string[];
-  reason: string;
+  supportingLeads?: string[];
 };
 
 export type MedianBeatData = {
@@ -28,18 +27,12 @@ export type MedianBeatData = {
   startMs?: number;
   leads?: Record<string, { originalMv: number[]; medianMv: number[] }>;
   boundaries?: Record<BoundaryKey, Boundary>;
+  markers?: WaveMarker[];
   intervals: Record<IntervalKey, number | null>;
 };
 
 const number = (value: number) => value.toLocaleString("de-DE");
-const format = (value?: number | null) => value == null ? "–" : `${number(value)} ms`;
-const boundaryReasons: Record<string, string> = {
-  insufficient_clean_leads: "Zu wenige geeignete Ableitungen",
-  no_multilead_consensus: "Ableitungen stimmen nicht überein",
-  insufficient_lead_diversity: "Zu wenig unabhängige Ableitungen",
-  ambiguous_multilead_consensus: "Mehrere konkurrierende Grenzpunkte",
-  unstable_between_beat_subsets: "Teilmediane bestätigen die Grenze nicht",
-};
+const format = (value?: number | null) => value == null ? "Nicht bestimmbar" : `${number(value)} ms`;
 
 export function MedianBeat({ beat, originalLead, single }: {
   beat: MedianBeatData;
@@ -73,43 +66,38 @@ export function MedianBeat({ beat, originalLead, single }: {
           <svg viewBox="0 0 600 122" role="img" aria-label={`Original und Median in Ableitung ${lead}, an R ausgerichtet`}>
             <polyline points={trace(signal.originalMv)} fill="none" stroke="#64748b" strokeWidth="1.5" />
             <polyline points={trace(signal.medianMv)} fill="none" stroke="#075746" strokeWidth="2" />
-            <text x={x(0)} y="116" textAnchor="middle" fontSize="12">R</text>
-            {boundaries.map(([label, key], i) => {
-              const time = beat.boundaries?.[key].positionMs;
-              if (time == null) return null;
-              const index = Math.round((time - start) / beat.sampleResolutionMs);
-              return <g key={key} fill="#075746">
-                <circle cx={x(time)} cy={y(signal.medianMv[index])} r="3" />
-                <text x={x(time)} y={i % 2 ? 24 : 12} textAnchor="middle" fontSize="11">{label}</text>
-              </g>;
+            {beat.markers?.map(({ letter, timeMs, description }) => {
+              const sample = signal.medianMv[Math.round((timeMs - start) / beat.sampleResolutionMs)];
+              if (sample === undefined) return null;
+              return <text key={letter} x={x(timeMs)} y={y(sample) - 7} textAnchor="middle" fontSize="12"
+                fontWeight="bold" fill="#075746" stroke="#fff" strokeWidth="2" paintOrder="stroke">
+                <title>{description}</title>{letter}
+              </text>;
             })}
           </svg>
         </figure>
       </> : <p>Zu wenige Schläge mit übereinstimmender Form für einen Median.</p>}
       <div className="median-table">
         <table>
-          <thead><tr><th>Intervall</th><th>Einzelschlag-Verfahren</th><th>Median-Schätzung (Forschung)</th></tr></thead>
+          <thead><tr><th>Intervall</th><th>NeuroKit2-Schätzung aus Einzelschlägen</th><th>Median-Schlag-Schätzung</th></tr></thead>
           <tbody>{intervals.map(([label, key]) => <tr key={key}>
             <th scope="row">{label}</th><td>{format(single[key])}</td><td>{format(beat.intervals[key])}</td>
           </tr>)}</tbody>
         </table>
         {beat.boundaries && (
           <table>
-            <thead><tr><th>Messpunkt</th><th>Relativ zu R</th><th>Ableitungen</th><th>Streuung</th><th>Teilmedian-Abstand</th></tr></thead>
+            <thead><tr><th>Geschätzter Messpunkt</th><th>Relativ zu R</th><th>Ableitungen</th><th>Streuung</th></tr></thead>
             <tbody>{boundaries.map(([label, key]) => {
               const point = beat.boundaries?.[key];
               return <tr key={key}>
-                <th scope="row">{label}</th><td>{point?.positionMs == null
-                  ? boundaryReasons[point?.reason ?? ""] ?? "Nicht zuverlässig messbar"
-                  : format(point.positionMs)}</td>
-                <td>{point?.supportingLeads.join(", ") || "–"}</td><td>{format(point?.leadSpreadMs)}</td>
-                <td>{format(point?.splitSpreadMs)}</td>
+                <th scope="row">{label}</th><td>{format(point?.positionMs)}</td>
+                <td>{point?.supportingLeads?.join(", ") || "–"}</td><td>{point?.leadSpreadMs == null ? "–" : format(point.leadSpreadMs)}</td>
               </tr>;
             })}</tbody>
           </table>
         )}
       </div>
-      <p className="muted">– bedeutet, dass die Messqualität für einen Wert nicht ausreicht. Median-Schätzungen sind Forschungswerte und nicht zur Befundung validiert.</p>
+      <p className="muted">Alle Intervalle sind algorithmische Schätzungen. „Nicht bestimmbar“ bedeutet, dass ein benötigter Messpunkt fehlt oder die Punkte zeitlich nicht zusammenpassen.</p>
     </details>
   );
 }

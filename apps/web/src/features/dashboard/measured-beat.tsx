@@ -1,9 +1,12 @@
+export type WaveMarker = { timeMs: number; letter: string; description: string };
+
 export type MeasuredBeatData = {
   startMs: number;
   stepMs: number;
   rPeakMs?: number;
   samplesMv: number[];
-  intervals: { label: string; startMs: number; endMs: number; ms: number }[];
+  markers?: WaveMarker[];
+  intervals: { label: string; ms: number }[];
 };
 
 export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: string }) {
@@ -16,19 +19,20 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
   const scaleY = 5 * Math.ceil(top / 5);
   const scaleX = width - 15;
   const height = Math.ceil((waveformBottom + 5) / 5) * 5;
-  const points = beat.intervals.flatMap(({ label, startMs, endMs }) => {
-    if (label === "PQ") return [{ ms: startMs, letter: "P", description: "P-Beginn" }];
-    if (label === "QT") return [{ ms: endMs, letter: "T", description: "T-Ende" }];
-    return [];
-  });
-  if (beat.rPeakMs !== undefined) points.push({ ms: beat.rPeakMs, letter: "R", description: "R-Zacke" });
-  const hasIntervals = beat.intervals.length > 0;
+  const points = beat.markers ?? (beat.rPeakMs === undefined ? [] : [
+    { timeMs: beat.rPeakMs, letter: "QRS", description: "R-Zacke im QRS-Komplex" },
+  ]);
+  const intervals = ["PQ", "QRS", "QT"];
 
   return (
     <figure className="measured-beat">
       <figcaption>
-        <strong>{hasIntervals ? "Messung am Einzelschlag" : "EKG-Einzelschlag"}</strong>
+        <strong>EKG-Einzelschlag · algorithmische Schätzungen</strong>
         <span className="muted">Ableitung {lead} · Ausschnitt ab {(beat.startMs / 1000).toLocaleString("de-DE")} s · 25 mm/s · 10 mm/mV</span>
+        <span className="muted">{intervals.map((label) => {
+          const value = beat.intervals.find((interval) => interval.label === label)?.ms;
+          return `${label} ${value == null ? "Nicht bestimmbar" : `${value.toLocaleString("de-DE")} ms`}`;
+        }).join(" · ")}</span>
       </figcaption>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="EKG-Einzelschlag mit Buchstabenmarkierungen">
         <defs>
@@ -44,7 +48,7 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
         <polyline fill="none" stroke="#191919" strokeWidth="0.2" points={beat.samplesMv.map(
           (sample, i) => `${x(i * beat.stepMs)},${top - sample * 10}`
         ).join(" ")} />
-        {points.map(({ ms, letter, description }) => {
+        {points.map(({ timeMs: ms, letter, description }) => {
           const sample = beat.samplesMv[Math.round(ms / beat.stepMs)];
           if (sample === undefined) return null;
           return (

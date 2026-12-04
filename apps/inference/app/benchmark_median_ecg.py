@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 from statistics import median
 
-from app.services.median_ecg import BOUNDARIES, INTERVALS
+from app.services.interval_estimates import INTERVALS
+from app.services.median_ecg import BOUNDARIES
 from app.services.neurokit_ecg import measure_digital
 
 
@@ -50,7 +51,7 @@ def compare_record(record, annotation) -> dict:
     ]
     # Use the same annotated beats as reference for both methods.
     expected = {}
-    for key, (start, end, _) in INTERVALS.items():
+    for key, (start, end) in INTERVALS.items():
         durations = [
             (beat[end] - beat[start]) * 1000 / rate for _, beat in matches
             if beat[start] is not None and beat[end] is not None

@@ -72,6 +72,41 @@ Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
 gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
 Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
 
+### Intervallschätzungen im Web
+
+PQ ist der Abstand vom P-Beginn bis zum QRS-Beginn, QRS der Abstand vom
+QRS-Beginn bis zum QRS-Ende und QT der Abstand vom QRS-Beginn bis zum T-Ende.
+Alle Angaben sind algorithmische Schätzungen in Millisekunden. QT wird ohne
+Frequenzkorrektur angegeben.
+
+- `neurokit_ecg.py` verwendet die NeuroKit2-Messpunkte je Schlag direkt.
+  Ein fehlender oder zeitlich unpassender Punkt betrifft nur die Intervalle,
+  die ihn benötigen. Der zusammenfassende Wert ist der Median der vorhandenen
+  Einzelschätzungen, auch bei nur einer Einzelschätzung.
+- `median_ecg.py` behält die Auswahl und R-Ausrichtung ähnlicher Schläge bei.
+  Die Intervalle stammen aus den gefundenen Messpunkten auf dem Median-Schlag.
+  Bei mehreren Ableitungen wird je Punkt der Median der gefundenen Positionen
+  verwendet. Ableitungszahl und Streuung werden angezeigt und sperren keinen Wert.
+- `interval_estimates.py` berechnet beide Intervallarten aus geordneten
+  Samplepositionen und erzeugt die P-, QRS- und T-Markierungen. Ersatzwerte
+  für fehlende Grenzen werden nicht erzeugt.
+- `p_wave.py` meldet die separate P-Wellen-Evidenz weiter. Sie beeinflusst
+  NeuroKit2-PQ nicht. R-Zacken, Herzfrequenz, RR-Abstände und Rhythmusanalyse
+  behalten ihre Berechnung.
+- Das Frontend trennt Einzelschlag und Median-Schlag, markiert die Wellen auf
+  beiden Kurven und zeigt bei fehlenden Intervallen „Nicht bestimmbar“. Die
+  früheren Prüfschwellen und Freigabequoten gelten nur für historische
+  Vergleichstests und sind aus dem aktiven Messpfad entfernt.
+- Die Backend-Tests decken fehlende Punkte, eine einzelne verfügbare Schätzung,
+  Medianpunkte aus unterschiedlichen Ableitungen und die unveränderte
+  Rhythmusberechnung ab. Der Median-Referenzbenchmark nutzt dieselbe
+  Intervallzuordnung wie das Backend.
+
+Mit `01000_hr` bei 500 Hz ergab die Einzelschlag-Zusammenfassung
+PQ 170 ms, QRS 123 ms und QT 400 ms. Der Median-Schlag ergab
+PQ 198 ms, QRS 70 ms und QT 368 ms. Beide Reihen sind algorithmische
+Schätzungen. Die Herzfrequenz lag bei 64,1/min.
+
 Das eigenständige Python-Programm misst Schlagpositionen, RR-Abstände und
 Herzfrequenz direkt aus digitalen Rohdaten und gibt JSON aus.
 

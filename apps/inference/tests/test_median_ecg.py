@@ -46,9 +46,28 @@ def test_00001_lr_runs_both_methods_using_the_same_rhythm():
     comparison = result["medianBeat"]
     assert result["heartRate"] == 63.8
     assert result["rrMs"] == [930, 920, 930, 940, 960, 960, 940, 910, 970]
-    assert len(result["onsetValidation"]) == comparison["totalBeats"] == 10
-    assert all(result[key] is None for key in comparison["intervals"])
+    assert len(result["rPeaksMs"]) == comparison["totalBeats"] == 10
+    assert result["intervalEstimateCounts"] == dict.fromkeys(comparison["intervals"], 10)
     assert comparison["intervals"]["pq_ms"] is None
     assert comparison["boundaries"]["p_onset"]["positionMs"] is None
     groups = ("selectedRPeaksMs", "differentMorphologyRPeaksMs", "incompleteWindowRPeaksMs")
     assert sorted(peak for name in groups for peak in comparison[name]) == result["rPeaksMs"]
+
+
+def test_median_uses_detected_points_even_without_cross_lead_consensus(monkeypatch):
+    from app.services import median_ecg
+
+    peaks = np.arange(1, 7) * 100
+    samples = np.zeros((700, 12))
+    pulse = np.array([0.1, 0.4, 1, 0.6, 0.1])[:, None]
+    for peak in peaks:
+        samples[peak - 2:peak + 3] = pulse
+
+    def detected_points(_template, r, _rate, _names):
+        return {"p_onset": {"II": r - 15}, "qrs_onset": {"V1": r - 3},
+                "qrs_offset": {}, "t_offset": {"V3": r + 26}}
+
+    monkeypatch.setattr(median_ecg, "_delineate", detected_points)
+    result = measure_median_beat(samples, 100, peaks, LEADS)
+    assert result["intervals"] == {"pq_ms": 120, "qrs_ms": None, "qt_ms": 290}
+    assert "Pa" in {marker["letter"] for marker in result["markers"]}

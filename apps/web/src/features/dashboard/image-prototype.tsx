@@ -20,11 +20,7 @@ type DigitizationResult = {
     pq_ms?: number | null;
     qrs_ms?: number | null;
     qt_ms?: number | null;
-    quality?: {
-      accepted_qrs_onset: number;
-      total_beats: number;
-      valid_interval_counts: Record<"pq_ms" | "qrs_ms" | "qt_ms", number>;
-    };
+    intervalEstimateCounts?: Record<"pq_ms" | "qrs_ms" | "qt_ms", number>;
     measuredBeat?: MeasuredBeatData;
     medianBeat?: MedianBeatData;
     rhythmAnalysis?: RhythmReport;
@@ -95,7 +91,7 @@ export function ImagePrototype() {
   const rrMedian = rrSorted.length % 2
     ? rrSorted[rrMiddle]
     : (rrSorted[rrMiddle - 1] + rrSorted[rrMiddle]) / 2;
-  const measuredBeat = pair && !measurement?.quality ? undefined : measurement?.measuredBeat;
+  const measuredBeat = measurement?.measuredBeat;
   const hasResult = measurement?.status === "complete" && measurement.heartRate !== undefined;
   const trace = measurement?.trace ?? [];
   const amplitude = Math.max(0.00001, ...trace.map(Math.abs));
@@ -177,14 +173,13 @@ export function ImagePrototype() {
           {measurement.rhythmAnalysis && <DigitalRhythm report={measurement.rhythmAnalysis} />}
           {measurement.pWaveAnalysis && <PWaveEvidence report={measurement.pWaveAnalysis} />}
           {pair && (
-            <dl className="model-classes">
+            <dl className="model-classes" aria-label="Algorithmische Intervallschätzungen aus Einzelschlägen">
               {([["PQ", "pq_ms"], ["QRS", "qrs_ms"], ["QT", "qt_ms"]] as const).map(([label, key]) => {
                 const ms = measurement[key];
-                const beats = measurement.quality?.valid_interval_counts[key];
-                const reliable = typeof ms === "number" && Number.isFinite(ms);
+                const beats = measurement.intervalEstimateCounts?.[key];
+                const estimated = typeof ms === "number" && Number.isFinite(ms);
                 return <div key={label}><dt>{label}</dt><dd>
-                  {reliable ? `${ms} ms` : "Nicht zuverlässig messbar"}
-                  {beats !== undefined && ` (${reliable ? "Median aus " : ""}${beats} gültige Schläge)`}
+                  {estimated ? `${ms.toLocaleString("de-DE")} ms (geschätzt${beats ? `, ${beats} Schläge` : ""})` : "Nicht bestimmbar"}
                 </dd></div>;
               })}
             </dl>
@@ -198,9 +193,6 @@ export function ImagePrototype() {
                 return <line key={ms} x1={x} x2={x} y1="0" y2="100" stroke="#a43a2c" strokeDasharray="4 3" />;
               })}
             </svg>
-          )}
-          {measurement.quality && (
-            <p className="muted">QRS-Beginn bei {measurement.quality.accepted_qrs_onset} von {measurement.quality.total_beats} Schlägen bestätigt.</p>
           )}
           <p className="muted">{pair
             ? "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"

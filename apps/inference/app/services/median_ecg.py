@@ -2,20 +2,14 @@
 
 import numpy as np
 
+from app.services.interval_estimates import INTERVALS, estimate_intervals, wave_markers
 from app.services.qrs_onset_validation import (
     DEFAULT_LEADS,
-    _compare_boundary,
     _per_lead_onset,
     _slow_wave_edges,
 )
 
 BOUNDARIES = ("p_onset", "qrs_onset", "qrs_offset", "t_offset")
-INTERVALS = {
-    "pq_ms": ("p_onset", "qrs_onset", 400),
-    "qrs_ms": ("qrs_onset", "qrs_offset", 260),
-    "qt_ms": ("qrs_onset", "t_offset", 750),
-}
-AGREEMENT_MS = 30
 
 
 def _morphology_group(windows: np.ndarray, r: int, rate: int) -> list[int]:
@@ -50,35 +44,36 @@ def _delineate(template: np.ndarray, r: int, rate: int, lead_names: list[str]) -
     channels = {
         name: template[:, j] for j, name in enumerate(lead_names) if name in DEFAULT_LEADS
     }
-    estimates: dict[str, dict[str, int]] = {name: {} for name in BOUNDARIES}
+    estimates: dict[str, dict[str, int]] = {name: {} for name in (*BOUNDARIES, "p_peak", "t_peak")}
+
+    def apex(signal: np.ndarray, left: int, right: int) -> int:
+        window = signal[left:right + 1]
+        baseline = np.linspace(window[0], window[-1], len(window))
+        return left + int(np.argmax(np.abs(window - baseline)))
+
     for name, signal in channels.items():
         onset = _per_lead_onset(signal, rate, r)
         reverse = _per_lead_onset(signal[::-1], rate, len(signal) - 1 - r)
         offset = len(signal) - 1 - reverse if reverse is not None else None
-        if onset is not None and onset < r:
-            estimates["qrs_onset"][name] = onset
-        if offset is not None and offset > r:
-            estimates["qrs_offset"][name] = offset
-
-    def compare(points):
-        return _compare_boundary(
-            None, points, rate, spread_ms=AGREEMENT_MS, min_support=3,
-        )
-
-    onset = compare(estimates["qrs_onset"]).consensus_sample
-    offset = compare(estimates["qrs_offset"]).consensus_sample
-    for name, signal in channels.items():
+        onset = onset if onset is not None and onset < r else None
+        offset = offset if offset is not None and offset > r else None
         if onset is not None:
-            right = max(0, onset - round(0.03 * rate))
-            edges = _slow_wave_edges(signal[:right], rate)
-            if edges is not None:
-                estimates["p_onset"][name] = edges[0]
+            estimates["qrs_onset"][name] = onset
         if offset is not None:
-            left = offset + round(0.06 * rate)
-            edges = _slow_wave_edges(signal[left:], rate)
-            if edges is not None:
-                estimates["t_offset"][name] = left + edges[1]
-    return {name: compare(points) for name, points in estimates.items()}
+            estimates["qrs_offset"][name] = offset
+        # If a QRS edge is missing, search for P/T relative to R on that lead.
+        # These search limits are never reported as estimated wave boundaries.
+        right = onset - round(0.03 * rate) if onset is not None else r - round(0.08 * rate)
+        edges = _slow_wave_edges(signal[:max(0, right)], rate)
+        if edges is not None:
+            estimates["p_onset"][name] = edges[0]
+            estimates["p_peak"][name] = apex(signal, *edges)
+        left = offset + round(0.06 * rate) if offset is not None else r + round(0.10 * rate)
+        edges = _slow_wave_edges(signal[left:], rate)
+        if edges is not None:
+            estimates["t_offset"][name] = left + edges[1]
+            estimates["t_peak"][name] = apex(signal, left + edges[0], left + edges[1])
+    return estimates
 
 
 def measure_median_beat(
@@ -118,16 +113,15 @@ def measure_median_beat(
     selected = sorted(group)
     median = np.median(windows[selected], axis=0)
     full = _delineate(median, before, rate, lead_names)
-    splits = [
-        _delineate(np.median(windows[selected[i::2]], axis=0), before, rate, lead_names)
-        for i in range(2)
-    ]
+    points = {name: round(float(np.median(list(estimates.values())))) if estimates else None
+              for name, estimates in full.items()}
     result.update({
-        "status": "insufficient_boundary_support",
+        "status": "missing_interval_points",
         "selectedRPeaksMs": [ms(eligible[i]) for i in selected],
         "differentMorphologyRPeaksMs": [ms(r) for i, r in enumerate(eligible) if i not in group],
         "originalRPeakMs": ms(eligible[original]),
         "startMs": ms(-before),
+        "markers": wave_markers(points, before, before, rate),
         "leads": {
             name: {
                 "originalMv": windows[original, :, j].round(5).tolist(),
@@ -136,32 +130,15 @@ def measure_median_beat(
             for j, name in enumerate(lead_names)
         },
     })
-    for name, check in full.items():
-        consensus = check.consensus_sample
-        split_points = [split[name].consensus_sample for split in splits]
-        compared = [consensus, *split_points]
-        present = [point for point in compared if point is not None]
-        split_spread = ms(max(present) - min(present)) if len(present) == len(compared) else None
-        stable = split_spread is not None and split_spread <= AGREEMENT_MS
-        votes = [check.all_lead_estimates[lead] for lead in check.supporting_leads]
+    for name in BOUNDARIES:
+        point = points[name]
+        votes = full[name]
         result["boundaries"][name] = {
-            "positionMs": ms(consensus - before) if stable else None,
-            "estimateMs": ms(consensus - before) if consensus is not None else None,
-            "supportingLeads": check.supporting_leads,
-            "leadSpreadMs": ms(max(votes) - min(votes)) if votes else None,
-            "splitSpreadMs": split_spread,
-            "reason": "supported" if stable else (
-                "unstable_between_beat_subsets" if consensus is not None else check.reason
-            ),
+            "positionMs": ms(point - before) if point is not None else None,
+            "supportingLeads": list(votes),
+            "leadSpreadMs": ms(max(votes.values()) - min(votes.values())) if len(votes) > 1 else None,
         }
-    for key, (start, end, maximum) in INTERVALS.items():
-        first, last = result["boundaries"][start], result["boundaries"][end]
-        shared = set(first["supportingLeads"]) & set(last["supportingLeads"])
-        if not shared.intersection(("I", "II")) or sum(lead.startswith("V") for lead in shared) < 2:
-            continue
-        left, right = first["positionMs"], last["positionMs"]
-        if left is not None and right is not None and 0 < right - left <= maximum:
-            result["intervals"][key] = round(right - left, 3)
+    result["intervals"] = estimate_intervals(points, rate)
     if any(value is not None for value in result["intervals"].values()):
         result["status"] = "research_estimate"
     return result
