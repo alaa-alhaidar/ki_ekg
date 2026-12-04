@@ -5,6 +5,7 @@ import numpy as np
 
 from app.services.digital_rhythm import analyze_digital_rhythm
 from app.services.median_ecg import measure_median_beat
+from app.services.p_wave import analyze_p_waves, apply_pq_quality
 from app.services.qrs_onset_validation import validate_neurokit_intervals
 from app.services.validated_output import summarize_validated_intervals
 from app.services.validation_diagnostics import summarize_beats
@@ -52,6 +53,7 @@ def measure_digital(
     result["quality"]["total_beats"] = int(peaks.size)
     result["rhythmAnalysis"] = analyze_digital_rhythm(signals, rate, peaks, lead_names, result["heartRate"])
     result["medianBeat"] = measure_median_beat(signals, rate, peaks, lead_names)
+    result["pWaveAnalysis"] = analyze_p_waves(signals, rate, peaks, lead_names, result["medianBeat"])
     try:
         _, waves = nk.ecg_delineate(clean, peaks, sampling_rate=rate, method="dwt")
     except (ValueError, IndexError, ZeroDivisionError):
@@ -63,6 +65,8 @@ def measure_digital(
     if p_offsets is not None and np.shape(p_offsets) != peaks.shape:
         return result
     checks = validate_neurokit_intervals(signals, rate, peaks, waves, lead_names)
+    for p_wave, beat in zip(result["pWaveAnalysis"]["beats"], checks):
+        apply_pq_quality(p_wave, beat, rate)
     result["onsetValidation"] = checks
     if include_diagnostics:
         result["validationDiagnostics"] = summarize_beats(checks, rate)
@@ -81,7 +85,9 @@ def measure_digital(
                 if beat[key] is not None and report[key] is not None),
             abs(beat["rpeak_sample"] - center),
         ))
-        points = beat["original_neurokit"]
+        points = dict(beat["original_neurokit"])
+        if beat["pq_ms"] is not None:
+            points["p_onset"] = beat["pq_p_onset_sample"]
         valid = [item for item in INTERVALS if beat[item[1]] is not None]
         left = max(0, min(points[start] for _, _, start, _ in valid) - rate // 8)
         right = min(samples.size, max(points[end] for _, _, _, end in valid) + rate // 8 + 1)

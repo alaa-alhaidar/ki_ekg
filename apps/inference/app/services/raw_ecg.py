@@ -80,8 +80,14 @@ def analyze_raw(payload: bytes) -> dict:
         beat for beat in assessment.get("rhythmAnalysis", {}).get("beats", [])
         if beat["kind"] in BEAT_MARKERS and beat["rMs"] / 1000 <= time[-1]
     ]
+    p_marks = [
+        (beat[key] / 1000, label + ("?" if key == "onsetMs" and not beat["onsetValidated"] else ""), offset)
+        for beat in assessment.get("pWaveAnalysis", {}).get("beats", [])
+        for key, label, offset in (("onsetMs", "Pa", 5), ("peakMs", "P", 13), ("offsetMs", "Pe", 5))
+        if beat[key] is not None and beat[key] / 1000 <= time[-1]
+    ]
     baselines = [0.0]
-    top_edge = max(13, float(rhythm.max()) + (7 if marked_beats else 4))
+    top_edge = max(13, float(rhythm.max()) + (8 if p_marks else 7 if marked_beats else 4))
     for low, high in reversed(extents):
         baseline = np.ceil(top_edge - low + 1)
         baselines.append(baseline)
@@ -118,6 +124,11 @@ def analyze_raw(payload: bytes) -> dict:
             baseline = baselines[3 - row]
             draw_strip(lead, column * 2.5, (column + 1) * 2.5, baseline)
     draw_strip("II", 0, 10, 0)
+    for seconds, label, offset in p_marks:
+        sample = min(len(rhythm) - 1, round(seconds * rate))
+        axis.annotate(label, (seconds * mm_per_second, rhythm[sample]),
+                      xytext=(0, offset), textcoords="offset points", ha="center",
+                      va="bottom", fontsize=6, weight="bold", color="#174b82")
     for beat in marked_beats:
         seconds = beat["rMs"] / 1000
         sample = min(len(rhythm) - 1, round(seconds * rate))

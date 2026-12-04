@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
 import { DigitalRhythm, type RhythmReport } from "./digital-rhythm";
+import { PWaveEvidence, type PWaveReport } from "./p-wave-evidence";
 
 type DigitizationResult = {
   plot: string;
@@ -27,6 +28,7 @@ type DigitizationResult = {
     measuredBeat?: MeasuredBeatData;
     medianBeat?: MedianBeatData;
     rhythmAnalysis?: RhythmReport;
+    pWaveAnalysis?: PWaveReport;
   };
 };
 
@@ -173,6 +175,7 @@ export function ImagePrototype() {
           )}
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
           {measurement.rhythmAnalysis && <DigitalRhythm report={measurement.rhythmAnalysis} />}
+          {measurement.pWaveAnalysis && <PWaveEvidence report={measurement.pWaveAnalysis} />}
           {pair && (
             <dl className="model-classes">
               {([["PQ", "pq_ms"], ["QRS", "qrs_ms"], ["QT", "qt_ms"]] as const).map(([label, key]) => {
