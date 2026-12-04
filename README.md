@@ -80,7 +80,10 @@ und QT vom QRS-Beginn bis zum T-Ende. Die Dauern werden aus Sampledifferenzen
 berechnet und auf ganze Millisekunden gerundet. QT wird ohne Frequenzkorrektur
 angegeben. Alle Angaben sind algorithmische Schätzungen.
 
-- `neurokit_ecg.py` verwendet die NeuroKit2-Messpunkte je Schlag direkt.
+- `neurokit_ecg.py` startet mit den NeuroKit2-Messpunkten je Schlag.
+  `median_refinement.py` sucht bei morphologisch passenden, unauffälligen
+  Schlägen nach lokalen Signalflanken nahe den R-relativen Median-Grenzen.
+  Fehlt eine passende Flanke, bleibt die ursprüngliche Schätzung erhalten.
   Ein fehlender oder zeitlich unpassender Punkt betrifft nur die Intervalle,
   die ihn benötigen. Der zusammenfassende Wert ist der Median der vorhandenen
   Einzelschätzungen, auch bei nur einer Einzelschätzung.
@@ -105,11 +108,48 @@ angegeben. Alle Angaben sind algorithmische Schätzungen.
   Rhythmusberechnung ab. Der Median-Referenzbenchmark nutzt dieselbe
   Intervallzuordnung wie das Backend.
 
-Mit `01000_hr` bei 500 Hz ergab die Einzelschlag-Zusammenfassung
-P-Dauer 130 ms, PQ 170 ms, QRS 123 ms, T-Dauer 129 ms und QT 400 ms.
+Mit `01000_hr` bei 500 Hz ergab die Einzelschlag-Zusammenfassung nach der
+lokalen Anpassung P-Dauer 130 ms, PQ 189 ms, QRS 97 ms, T-Dauer 133 ms
+und QT 381 ms.
 Der Median-Schlag ergab P-Dauer 122 ms, PQ 198 ms, QRS 70 ms,
 T-Dauer 160 ms und QT 368 ms. Beide Reihen sind algorithmische
 Schätzungen. Die Herzfrequenz lag bei 64,1/min.
+
+#### Wellengrenzen vor und nach der Anpassung
+
+Der Vergleich ist im Web ausklappbar und wird als `delineationComparison`
+im Rohdaten-Ergebnis mitgeliefert. Auffällige Schläge und Schläge außerhalb
+der Median-Gruppe behalten ihre ursprünglichen Grenzen. Die Vorlage grenzt
+das Suchfenster ein. Nur eine Flanke im Originalsignal kann einen Messpunkt ändern.
+Die R-Zacken, die RR-Statistik und die Rhythmushinweise
+werden vor der Anpassung berechnet.
+
+Für `01000_hr` stehen die Grenzen in ms relativ zur R-Zacke als Beginn / Ende
+in der Tabelle. `→` kennzeichnet eine Änderung. Die R-Position und
+Intervalldauern stehen ebenfalls in ms.
+
+| R-Position | P | QRS | T | P-Dauer | PQ | QRS-Dauer | T-Dauer | QT |
+|---:|---|---|---|---:|---:|---:|---:|---:|
+| 976 | -226 / -92 | -154 / 58 → -36 / 58 | 204 / 334 | 134 | 72 → 190 | 212 → 94 | 130 | 488 → 370 |
+| 1894 | -238 / -100 | -156 / 62 → -34 / 62 | 212 / 338 | 138 | 82 → 204 | 218 → 96 | 126 | 494 → 372 |
+| 2842 | -228 / -98 | -160 / 66 → -32 / 42 | 206 / 332 | 130 | 68 → 196 | 226 → 74 | 126 | 492 → 364 |
+| 3794 | -230 / -102 | -58 / 66 → -34 / 66 | 208 / 334 | 128 | 172 → 196 | 124 → 100 | 126 | 392 → 368 |
+| 4756 | -224 / -102 | -170 / 66 → -36 / 44 | 196 / 344 | 122 | 54 → 188 | 236 → 80 | 148 | 514 → 380 |
+| 5690 | -224 / -94 | -42 / 72 → -42 / 32 | 206 / 342 | 130 | 182 | 114 → 74 | 136 | 384 |
+| 6618 | -220 / -102 | -46 / 62 | 206 / 348 | 118 | 174 | 108 | 142 | 394 |
+| 7546 | -232 / -90 | -44 / 62 | 216 / 348 → 168 / 348 | 142 | 188 | 106 | 132 → 180 | 392 |
+| 8482 | -230 / -100 | -44 / 60 | 212 / 340 | 130 | 186 | 104 | 128 | 384 |
+| 9418 | -228 / -92 | -60 / 62 → -36 / 62 | 218 / 346 → 174 / 346 | 136 | 168 → 192 | 122 → 98 | 128 → 172 | 406 → 382 |
+
+Ein Stichprobentest mit 20 manuell annotierten
+[LUDB-Aufnahmen](https://physionet.org/content/ludb/1.0.1/)
+(1, 11, …, 191; Referenz Ableitung II) verglich nur Schläge mit
+passender annotierter R-Position und beiden Schätzungen. Die mittlere absolute
+Abweichung des QRS-Beginns sank von 47,6 auf 14,6 ms (173 Schläge) und
+die PQ-Abweichung von 52,8 auf 19,5 ms (136 Schläge). Die Abweichung
+der QRS-Dauer sank von 63,1 auf 22,8 ms (166 Schläge). Für `01000_hr`
+liegen hier keine manuell annotierten Wellengrenzen vor. Aus der Stichprobe
+folgt keine klinische Güteaussage.
 
 Das eigenständige Python-Programm misst Schlagpositionen, RR-Abstände und
 Herzfrequenz direkt aus digitalen Rohdaten und gibt JSON aus.

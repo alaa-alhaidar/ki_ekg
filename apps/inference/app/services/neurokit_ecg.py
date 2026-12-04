@@ -6,6 +6,7 @@ import numpy as np
 from app.services.digital_rhythm import analyze_digital_rhythm
 from app.services.interval_estimates import INTERVALS, estimate_intervals, interval_spans, wave_markers
 from app.services.median_ecg import measure_median_beat
+from app.services.median_refinement import refine_beat_boundaries
 from app.services.p_wave import analyze_p_waves
 
 
@@ -71,6 +72,10 @@ def measure_digital(
     except (ValueError, IndexError, ZeroDivisionError):
         waves = {}
     points = _beat_points(waves, peaks, samples.size)
+    points, comparison = refine_beat_boundaries(
+        signals, rate, peaks, lead_names, result["medianBeat"], result["rhythmAnalysis"], points,
+    )
+    result["delineationComparison"] = comparison
     estimates = [estimate_intervals(beat, rate) for beat in points]
     counts = {}
     for key in INTERVALS:

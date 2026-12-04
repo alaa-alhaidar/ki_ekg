@@ -80,7 +80,7 @@ export function MedianBeat({ beat, originalLead, single }: {
       </> : <p>Zu wenige Schläge mit übereinstimmender Form für einen Median.</p>}
       <div className="median-table">
         <table>
-          <thead><tr><th>Intervall</th><th>NeuroKit2-Schätzung aus Einzelschlägen</th><th>Median-Schlag-Schätzung</th></tr></thead>
+          <thead><tr><th>Intervall</th><th>Schätzung aus Einzelschlägen</th><th>Median-Schlag-Schätzung</th></tr></thead>
           <tbody>{intervalLabels.map(([label, key]) => <tr key={key}>
             <th scope="row">{label}</th><td>{format(single[key])}</td><td>{format(beat.intervals[key])}</td>
           </tr>)}</tbody>

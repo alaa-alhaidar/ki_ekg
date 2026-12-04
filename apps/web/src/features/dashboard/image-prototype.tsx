@@ -5,6 +5,7 @@ import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
 import { DigitalRhythm, type RhythmReport } from "./digital-rhythm";
 import { PWaveEvidence, type PWaveReport } from "./p-wave-evidence";
+import { DelineationComparison, type DelineationBeat } from "./delineation-comparison";
 import { intervalLabels, type IntervalValues } from "./interval-spans";
 
 type DigitizationResult = {
@@ -23,6 +24,7 @@ type DigitizationResult = {
     medianBeat?: MedianBeatData;
     rhythmAnalysis?: RhythmReport;
     pWaveAnalysis?: PWaveReport;
+    delineationComparison?: DelineationBeat[];
   };
 };
 
@@ -193,12 +195,15 @@ export function ImagePrototype() {
             </svg>
           )}
           <p className="muted">{pair
-            ? "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"
+            ? measurement.delineationComparison
+              ? "Mit NeuroKit2 und lokaler Flankenprüfung geschätzt · QT ohne Frequenzkorrektur"
+              : "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"
             : "Automatisch geschätzte Werte · Forschungsprototyp"}</p>
           </div>
           {measuredBeat && (
             <MeasuredBeat beat={measuredBeat} lead={measurement.lead} />
           )}
+          {measurement.delineationComparison && <DelineationComparison beats={measurement.delineationComparison} />}
           {measurement.medianBeat && (
             <MedianBeat beat={measurement.medianBeat} originalLead={measurement.lead} single={measurement} />
           )}

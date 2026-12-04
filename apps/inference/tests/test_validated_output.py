@@ -88,6 +88,7 @@ def test_measurement_uses_one_available_estimate_without_validation_gate(monkeyp
         return None, {"ECG_R_Onsets": begin, "ECG_T_Offsets": end, "ECG_P_Onsets": [1]}
 
     monkeypatch.setattr(neurokit_ecg.nk, "ecg_delineate", partial_delineation)
+    monkeypatch.setattr(neurokit_ecg, "measure_median_beat", lambda *_: {"selectedRPeaksMs": []})
     partial = neurokit_ecg.measure_digital(lead_ii, 100, signals, LEADS)
     assert partial["pq_ms"] is None and partial["qrs_ms"] is None
     assert partial["qt_ms"] == 450

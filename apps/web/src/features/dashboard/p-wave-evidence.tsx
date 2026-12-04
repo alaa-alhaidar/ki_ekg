@@ -58,7 +58,7 @@ export function PWaveEvidence({ report }: { report: PWaveReport }) {
           ))}</tbody>
         </table>
       </div>
-      <p className="muted">Die zusätzliche P-Wellen-Prüfung dient der Orientierung. Die PQ-Schätzung verwendet die NeuroKit2-Messpunkte.</p>
+      <p className="muted">Die zusätzliche P-Wellen-Prüfung dient der Orientierung. Die PQ-Schätzung verwendet die Messpunkte der Einzelschlaganalyse.</p>
     </details>
   );
 }
