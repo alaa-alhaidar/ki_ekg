@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
+import { MedianBeat, type MedianBeatData } from "./median-beat";
 
 type DigitizationResult = {
   plot: string;
@@ -23,6 +24,7 @@ type DigitizationResult = {
       valid_interval_counts: Record<"pq_ms" | "qrs_ms" | "qt_ms", number>;
     };
     measuredBeat?: MeasuredBeatData;
+    medianBeat?: MedianBeatData;
   };
 };
 
@@ -200,6 +202,9 @@ export function ImagePrototype() {
           </div>
           {measuredBeat && (
             <MeasuredBeat beat={measuredBeat} lead={measurement.lead} />
+          )}
+          {measurement.medianBeat && (
+            <MedianBeat beat={measurement.medianBeat} originalLead={measurement.lead} single={measurement} />
           )}
         </header>
       )}

@@ -107,6 +107,14 @@ main { padding-bottom: 4rem; }
 .measured-beat { margin: 0.6rem auto 0; width: min(100%, 38rem); }
 .measured-beat figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 0.8rem; margin-bottom: 0.45rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; }
+.median-beat { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.7rem; }
+.median-beat summary { cursor: pointer; font-weight: 700; }
+.median-beat figure { margin: 0.65rem auto; max-width: 46rem; }
+.median-beat svg { display: block; width: 100%; height: auto; }
+.median-original { color: #64748b; }
+.median-table { overflow-x: auto; }
+.median-table table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; text-align: left; }
+.median-table :is(th, td) { padding: 0.35rem 0.55rem; border-bottom: 1px solid var(--line); }
 .assessment-header { margin-bottom: 1rem; padding: 0.9rem clamp(1rem, 3vw, 1.5rem); }
 .measurement-summary > p { margin: 0.35rem 0; }
 .assessment-header .model-classes { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0.45rem 0; }
