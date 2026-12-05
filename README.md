@@ -72,6 +72,15 @@ Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
 gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
 Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
 
+Die obere **Originalkurve** bietet die zwölf Ableitungen im angezeigten
+Schlagausschnitt. Zoom und der horizontale Regler ändern den Ausschnitt,
+ohne die Messsamples zu verändern. Mit aktiviertem **Messlineal** wählt man
+A und B direkt an der Kurve. Die Zeiten sind relativ zum Aufnahmestart,
+die Differenzen sind vorzeichenbehaftet (`B − A`). Beim Ableitungswechsel
+bleiben die Samplepositionen bestehen und die Spannungen wechseln mit der
+Ableitung. Automatische Zeitmarken stammen aus der Auswertungsableitung.
+Die Median-Kurve bleibt eine separate Vergleichsansicht.
+
 Die Webansicht und die Upload-Antwort enthalten Messwerte und Signalmerkmale.
 PTB-XL-Befundcodes bleiben im Referenzindex für lokale Vergleichstests.
 Die Zuordnung erfordert passende Prüfsummen beider Dateien. Der Index enthält

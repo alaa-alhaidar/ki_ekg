@@ -95,11 +95,19 @@ def measure_digital(
     beat = points[index]
     left = max(0, min(r - round(0.30 * rate), min(beat.values(), default=r) - rate // 16))
     right = min(samples.size, max(r + round(0.45 * rate), max(beat.values(), default=r) + rate // 16) + 1)
+    automatic_points = {"r_peak": r, **beat}
     result["measuredBeat"] = {
         "startMs": round(left * 1000 / rate),
         "stepMs": 1000 / rate,
         "rPeakMs": round((r - left) * 1000 / rate, 3),
         "samplesMv": samples[left:right].round(5).tolist(),
+        "originalLeadsMv": {
+            name: signals[left:right, column].tolist() for column, name in enumerate(lead_names)
+        },
+        "automaticPoints": [
+            {"kind": name, "sampleIndex": position - left}
+            for name, position in sorted(automatic_points.items(), key=lambda item: item[1])
+        ],
         "markers": wave_markers(beat, r, left, rate),
         "intervals": interval_spans(beat, estimates[index], left, rate),
     }

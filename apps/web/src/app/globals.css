@@ -107,6 +107,16 @@ main { padding-bottom: 4rem; }
 .measured-beat { margin: 0.6rem auto 0; width: min(100%, 38rem); }
 .measured-beat figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 0.8rem; margin-bottom: 0.45rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; }
+.ecg-ruler-controls, .ecg-ruler-readings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.875rem; }
+.ecg-ruler-controls { margin: 0.5rem 0; }
+.ecg-ruler-controls label { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ecg-ruler-controls :is(select, button) { min-height: 2rem; border: 1px solid var(--line); border-radius: 0.35rem; padding: 0.25rem 0.4rem; background: white; color: inherit; font: inherit; }
+.ecg-ruler-controls input { accent-color: #956578; }
+.ecg-ruler-navigation { flex: 1 1 100%; }
+.ecg-ruler-navigation input { flex: 1; min-width: 4rem; }
+.ecg-ruler-active { cursor: crosshair; }
+.ecg-ruler-note { margin: 0.3rem 0; font-size: 0.85rem; min-height: 1.2em; }
+.ecg-ruler-readings { font-variant-numeric: tabular-nums; }
 .ecg-beat-heading { display: inline-flex; align-items: center; gap: 0.35rem; }
 .ecg-info-button { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--accent); font: inherit; font-size: 1.25rem; cursor: pointer; }
 .ecg-info-button:hover, .ecg-info-button:focus-visible { background: #e5eeea; }
