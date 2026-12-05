@@ -72,11 +72,10 @@ Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
 gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
 Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
 
-Die **PTB-XL-Referenz** neben der Kurve stammt aus den Originalbefundcodes
-der Aufnahme. Die App ordnet sie nur zu, wenn die Prüfsummen beider
-Dateien mit dem Original übereinstimmen. Andere Aufnahmen zeigen
-„Keine Datensatzreferenz verfügbar“. Der Index enthält Dateiprüfsummen,
-Aufnahmenamen und Befundcodes. Datenquelle ist Wagner et al.,
+Die Webansicht und die Upload-Antwort enthalten Messwerte und Signalmerkmale.
+PTB-XL-Befundcodes bleiben im Referenzindex für lokale Vergleichstests.
+Die Zuordnung erfordert passende Prüfsummen beider Dateien. Der Index enthält
+Dateiprüfsummen, Aufnahmenamen und Befundcodes. Datenquelle ist Wagner et al.,
 [PTB-XL v1.0.3 (PhysioNet, CC BY 4.0)](https://physionet.org/content/ptb-xl/1.0.3/).
 Der Index lässt sich aus `apps/inference` mit
 `python -m app.build_ptbxl_reference /pfad/zum/ptb-xl-1.0.3` neu erzeugen.

@@ -1,12 +1,3 @@
-const beatLabels = {
-  possible_pvc: "V? · VES-Verdacht",
-  possible_pac: "S? · SVES-Verdacht",
-  premature_uncertain: "E? · Vorzeitig, Ursprung unklar",
-  atypical_qrs: "? · Abweichende QRS-Form",
-  unremarkable: "Ähnlich zu Nachbarschlägen",
-  uncertain: "Nicht eindeutig beurteilbar",
-};
-
 const shapeLabels = {
   similar: "Ähnlich",
   different: "Abweichend",
@@ -21,11 +12,8 @@ const pLabels = {
 
 export type RhythmReport = {
   regularity: "regular" | "irregular" | "undetermined";
-  rateFlag: "slow" | "fast" | "neither";
-  atrialPattern: "sinus_compatible" | "possible_af" | "undetermined";
   pSupportedBeats: number;
   pAssessableBeats: number;
-  patterns: { kind: "bigeminy" | "trigeminy"; startMs: number; endMs: number }[];
   beats: {
     rMs: number;
     rrBeforeMs: number | null;
@@ -36,7 +24,6 @@ export type RhythmReport = {
     previousSimilarity: number | null;
     nextSimilarity: number | null;
     pEvidence: keyof typeof pLabels;
-    kind: keyof typeof beatLabels;
   }[];
 };
 
@@ -48,37 +35,17 @@ export function DigitalRhythm({ report }: { report: RhythmReport }) {
     irregular: "Unregelmäßige RR-Abstände",
     undetermined: "Regelmäßigkeit unklar",
   }[report.regularity];
-  const rate = {
-    slow: "Bradykarder Frequenzbereich",
-    fast: "Tachykarder Frequenzbereich",
-    neither: "",
-  }[report.rateFlag];
-  const atrial = {
-    sinus_compatible: "P-Wellen-Muster mit Sinusrhythmus vereinbar",
-    possible_af: "Verdacht auf Vorhofflimmern · EKG visuell prüfen",
-    undetermined: "Vorhofrhythmus unklar",
-  }[report.atrialPattern];
-  const flags = (["possible_pvc", "possible_pac", "premature_uncertain", "atypical_qrs"] as const)
-    .map((kind) => ({ kind, count: report.beats.filter((beat) => beat.kind === kind).length }))
-    .filter(({ count }) => count > 0);
-
   return (
     <section className="digital-rhythm" aria-labelledby="digital-rhythm-heading">
       <h3 id="digital-rhythm-heading">Rhythmusanalyse</h3>
-      <p>{[regularity, rate, atrial].filter(Boolean).join(" · ")}</p>
-      <p className="muted">P-Wellen-Hinweis in {report.pSupportedBeats} von {report.pAssessableBeats} prüfbaren Schlägen. Forschungsprototyp · Auffälligkeiten visuell prüfen.</p>
-      {flags.length > 0 && (
-        <p>{flags.map(({ kind, count }) => `${beatLabels[kind]} (${count})`).join(" · ")}</p>
-      )}
-      {report.patterns.map(({ kind, startMs, endMs }) => (
-        <p key={`${kind}-${startMs}`}>{kind === "bigeminy" ? "Bigeminus-" : "Trigeminus-"}Musterverdacht, {number(startMs / 1000)}–{number(endMs / 1000)} s</p>
-      ))}
+      <p>{regularity}</p>
+      <p className="muted">P-Wellen-Hinweis in {report.pSupportedBeats} von {report.pAssessableBeats} prüfbaren Schlägen. Ein Stern an der Kurve markiert einen Schlag zur Sichtprüfung.</p>
       <details>
         <summary>Rhythmus pro Schlag</summary>
         <div className="median-table">
           <table>
             <thead>
-              <tr><th scope="col">R (s)</th><th scope="col">RR davor / danach (ms)</th><th scope="col">Vorzeitigkeit (%)</th><th scope="col">QRS-Form</th><th scope="col">P-Welle</th><th scope="col">Beurteilung</th></tr>
+              <tr><th scope="col">R (s)</th><th scope="col">RR davor / danach (ms)</th><th scope="col">Vorzeitigkeit (%)</th><th scope="col">QRS-Form</th><th scope="col">P-Welle</th></tr>
             </thead>
             <tbody>{report.beats.map((beat) => (
               <tr key={beat.rMs}>
@@ -90,7 +57,6 @@ export function DigitalRhythm({ report }: { report: RhythmReport }) {
                   {!!beat.discordantLeads?.length && <div>Formabweichung in {beat.discordantLeads.join(", ")}</div>}
                 </td>
                 <td>{pLabels[beat.pEvidence]}</td>
-                <td>{beatLabels[beat.kind]}</td>
               </tr>
             ))}</tbody>
           </table>
