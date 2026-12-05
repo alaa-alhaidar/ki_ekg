@@ -10,6 +10,7 @@ from matplotlib.ticker import MultipleLocator
 import numpy as np
 from app.services.digital_rhythm import BEAT_MARKERS
 from app.services.neurokit_ecg import measure_digital
+from app.services.ptbxl_reference import reference_for_pair
 
 RAW_ECG_TYPE = "application/octet-stream"
 LEADS = ("I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6")
@@ -151,4 +152,8 @@ def analyze_raw(payload: bytes) -> dict:
     axis.grid(which="major", color="#c44c56", linewidth=0.65)
     output = BytesIO()
     figure.savefig(output, format="png", dpi=175)
-    return {"plot": b64encode(output.getvalue()).decode("ascii"), "assessment": assessment}
+    return {
+        "plot": b64encode(output.getvalue()).decode("ascii"),
+        "assessment": assessment,
+        "datasetReference": reference_for_pair(payload),
+    }

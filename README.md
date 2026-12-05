@@ -72,6 +72,15 @@ Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
 gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
 Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
 
+Die **PTB-XL-Referenz** neben der Kurve stammt aus den Originalbefundcodes
+der Aufnahme. Die App ordnet sie nur zu, wenn die Prüfsummen beider
+Dateien mit dem Original übereinstimmen. Andere Aufnahmen zeigen
+„Keine Datensatzreferenz verfügbar“. Der Index enthält Dateiprüfsummen,
+Aufnahmenamen und Befundcodes. Datenquelle ist Wagner et al.,
+[PTB-XL v1.0.3 (PhysioNet, CC BY 4.0)](https://physionet.org/content/ptb-xl/1.0.3/).
+Der Index lässt sich aus `apps/inference` mit
+`python -m app.build_ptbxl_reference /pfad/zum/ptb-xl-1.0.3` neu erzeugen.
+
 Unter „Rhythmus pro Schlag“ zeigt `discordantLeads` technische Hinweise auf
 einzelne Ableitungen, deren QRS-Form von beiden ähnlichen Nachbarschlägen
 abweicht. Der Hinweis verändert die Schlagklassifikation nicht. Eine leere

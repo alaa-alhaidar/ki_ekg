@@ -10,6 +10,12 @@ import { intervalLabels, type IntervalValues } from "./interval-spans";
 
 type DigitizationResult = {
   plot: string;
+  datasetReference?: {
+    dataset: string;
+    version: string;
+    record: string;
+    labels: { code: string; label: string }[];
+  } | null;
   plotType?: "image/jpeg";
   assessment: IntervalValues & {
     status: "complete" | "missing_lead" | "model_unavailable" | "short_model_unavailable" | "failed";
@@ -269,6 +275,10 @@ export function ImagePrototype() {
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
           <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
+          {pair && <p className="muted">{result.datasetReference
+            ? <><strong>{result.datasetReference.dataset}-Referenz · {result.datasetReference.record}</strong>
+                {" · "}{result.datasetReference.labels.map(({ code, label }) => `${label} (${code})`).join(" · ") || "Keine Befundcodes"}</>
+            : "Keine Datensatzreferenz verfügbar"}</p>}
           {!hasResult && <p className="notice" role="status">{status}</p>}
           <div className={pair ? "ecg-paper-fit" : undefined}>
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
