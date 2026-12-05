@@ -104,7 +104,7 @@ main { padding-bottom: 4rem; }
 }
 .preview-stage img { display: block; width: 100%; height: auto; }
 .result-panel { margin-top: 1rem; }
-.measured-beat { margin: 0.6rem auto 0; width: min(100%, 38rem); }
+.measured-beat { margin: 0.75rem 0 0; width: 100%; }
 .measured-beat figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 0.8rem; margin-bottom: 0.45rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; }
 .ecg-ruler-controls, .ecg-ruler-readings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.875rem; }

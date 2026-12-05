@@ -47,9 +47,9 @@ export function MeasuredBeat({ beat, lead }: { beat: MeasuredBeatData; lead?: st
 
   // SVG coordinates are nominal paper millimetres in both directions.
   const span = (values.length - 1) * beat.stepMs * 0.025;
-  const width = Math.max(55, Math.ceil((span + 38) / 5) * 5);
+  const width = Math.max(40, Math.ceil((span + 23) / 5) * 5);
   const spacing = beat.stepMs * 0.025 * zoom;
-  const firstX = (width - spacing * (last - first)) / 2;
+  const firstX = (width - 17 - spacing * (last - first)) / 2;
   const x = (ms: number) => firstX + (ms / beat.stepMs - first) * spacing;
   const top = 10 + Math.max(0, ...values) * 10;
   const y = (mv: number) => top - mv * 10;
