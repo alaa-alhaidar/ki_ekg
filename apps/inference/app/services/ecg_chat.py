@@ -2,6 +2,7 @@
 
 import json
 import os
+from statistics import mean, median, pstdev
 from typing import Any, Mapping
 from urllib.request import Request, urlopen
 
@@ -16,7 +17,9 @@ MEASUREMENT_FIELDS = (
 
 def measurement_context(assessment: Mapping[str, Any]) -> dict[str, Any]:
     """Keep only bounded, JSON-safe measurements; never send plots or traces."""
-    context: dict[str, Any] = {}
+    context: dict[str, Any] = {
+        field: None for field in MEASUREMENT_FIELDS if field != "intervalEstimateCounts"
+    }
     for field in MEASUREMENT_FIELDS:
         value = assessment.get(field)
         if isinstance(value, (str, int, float)) or value is None:
@@ -28,6 +31,18 @@ def measurement_context(assessment: Mapping[str, Any]) -> dict[str, Any]:
                 str(key): item for key, item in list(value.items())[:10]
                 if isinstance(item, (int, float))
             }
+    rr = context.get("rrMs")
+    if isinstance(rr, list) and rr:
+        rr_mean = mean(rr)
+        context["rr_summary"] = {
+            "minimum_ms": min(rr),
+            "maximum_ms": max(rr),
+            "median_ms": median(rr),
+            "range_ms": max(rr) - min(rr),
+            "coefficient_of_variation_percent": round(
+                pstdev(rr) / rr_mean * 100, 2
+            ) if rr_mean else None,
+        }
     return context
 
 
@@ -48,6 +63,8 @@ def ask_ecg_model(assessment: Mapping[str, Any], question: str) -> str:
                 "content": (
                     "Du erklärst die strukturierten Messwerte eines EKG-Forschungsprototyps auf Deutsch. "
                     "Nutze ausschließlich die bereitgestellten Daten. Erfinde keine Messwerte oder Diagnose. "
+                    "Ein Wert null bedeutet nur 'nicht gemessen', niemals 'Welle fehlt' oder 'auffällig'. "
+                    "Bewerte Rhythmusregelmäßigkeit ausschließlich anhand von rrMs und rr_summary. "
                     "Trenne Beobachtung und mögliche Bedeutung, nenne fehlende Informationen und antworte "
                     "in höchstens fünf kurzen Sätzen. Das Ergebnis ist keine medizinische Diagnose."
                 ),
