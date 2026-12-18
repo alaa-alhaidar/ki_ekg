@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
-import { DelineationComparison, type DelineationBeat } from "./delineation-comparison";
+import type { DelineationBeat } from "./delineation-comparison";
 import { intervalLabels, type IntervalValues } from "./interval-spans";
 
 type DigitizationResult = {
@@ -198,7 +198,6 @@ export function ImagePrototype() {
           {measuredBeat && (
             <MeasuredBeat beat={measuredBeat} lead={measurement.lead} />
           )}
-          {measurement.delineationComparison && <DelineationComparison beats={measurement.delineationComparison} />}
           {measurement.medianBeat && (
             <MedianBeat beat={measurement.medianBeat} originalLead={measurement.lead} single={measurement} />
           )}
