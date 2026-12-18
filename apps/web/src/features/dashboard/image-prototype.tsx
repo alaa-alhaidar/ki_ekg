@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EcgChat } from "./ecg-chat";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
 import type { DelineationBeat } from "./delineation-comparison";
@@ -76,6 +77,7 @@ export function ImagePrototype() {
   const [file, setFile] = useState<File>();
   const [pair, setPair] = useState<{ header: File; samples: File }>();
   const [result, setResult] = useState<DigitizationResult>();
+  const [resultJobId, setResultJobId] = useState<string>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -93,6 +95,18 @@ export function ImagePrototype() {
   const amplitude = Math.max(0.00001, ...trace.map(Math.abs));
   const activeStep = hasResult ? 2 : busy || (failed && hasInput) || result ? 1 : 0;
   const stepFailed = failed || (result !== undefined && !hasResult);
+  const chatMeasurement: Record<string, unknown> | undefined = measurement ? {
+    status: measurement.status,
+    lead: measurement.lead,
+    heartRate: measurement.heartRate,
+    rrMs: measurement.rrMs,
+    p_duration_ms: measurement.p_duration_ms,
+    pq_ms: measurement.pq_ms,
+    qrs_ms: measurement.qrs_ms,
+    t_duration_ms: measurement.t_duration_ms,
+    qt_ms: measurement.qt_ms,
+    intervalEstimateCounts: measurement.intervalEstimateCounts,
+  } : undefined;
 
   if (process.env.NEXT_PUBLIC_EKG_UPLOAD_ENABLED === "false") {
     return <p className="notice" role="status">Die Modell-API ist für diese Webversion noch nicht eingerichtet.</p>;
@@ -112,6 +126,7 @@ export function ImagePrototype() {
     setFile(image);
     setPair(raw);
     setResult(undefined);
+    setResultJobId(undefined);
     setFailed(!valid);
     setStatus(valid ? "Bereit zur Digitalisierung."
       : `Bitte ein gleichnamiges .hea/.dat-Paar oder ein JPG/PNG bis ${remote ? 4 : 10} MB auswählen.`);
@@ -142,6 +157,7 @@ export function ImagePrototype() {
       const submitted = await readResponse(response);
       const data: DigitizationResult = remote ? await pollJob(submitted.id) : submitted;
       setResult(data);
+      setResultJobId(remote ? submitted.id : undefined);
       setStatus(assessmentStatus[data.assessment.status]);
     } catch (error) {
       setFailed(true);
@@ -271,6 +287,9 @@ export function ImagePrototype() {
         </section>
       )}
       </div>
+      {hasResult && chatMeasurement && (
+        <EcgChat assessment={chatMeasurement} jobId={resultJobId} remote={remote} />
+      )}
     </div>
   );
 }

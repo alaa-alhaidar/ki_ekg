@@ -11,10 +11,11 @@ const nextConfig: NextConfig = {
   experimental: { proxyTimeout: 600_000 },
   async rewrites() {
     if (!inferenceApi) return [];
-    return [{
-      source: "/api/digitize",
-      destination: `${inferenceApi.replace(/\/+$/, "")}/api/v1/digitize`,
-    }];
+    const base = inferenceApi.replace(/\/+$/, "");
+    return [
+      { source: "/api/digitize", destination: `${base}/api/v1/digitize` },
+      { source: "/api/chat", destination: `${base}/api/v1/chat` },
+    ];
   },
 };
 
