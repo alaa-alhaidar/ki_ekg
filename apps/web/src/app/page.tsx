@@ -12,6 +12,9 @@ export default function Home() {
       <main className="shell dashboard">
         <ImagePrototype />
       </main>
+      <footer className="site-footer">
+        <div className="shell">Open-Source-Projekt von Alaa Al Haidar</div>
+      </footer>
     </>
   );
 }
