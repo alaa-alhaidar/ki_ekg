@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
-import { DigitalRhythm, type RhythmReport } from "./digital-rhythm";
-import { PWaveEvidence, type PWaveReport } from "./p-wave-evidence";
 import { DelineationComparison, type DelineationBeat } from "./delineation-comparison";
 import { intervalLabels, type IntervalValues } from "./interval-spans";
 
@@ -22,8 +20,6 @@ type DigitizationResult = {
     intervalEstimateCounts?: IntervalValues;
     measuredBeat?: MeasuredBeatData;
     medianBeat?: MedianBeatData;
-    rhythmAnalysis?: RhythmReport;
-    pWaveAnalysis?: PWaveReport;
     delineationComparison?: DelineationBeat[];
   };
 };
@@ -171,8 +167,6 @@ export function ImagePrototype() {
             </dl>
           )}
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
-          {measurement.rhythmAnalysis && <DigitalRhythm report={measurement.rhythmAnalysis} />}
-          {measurement.pWaveAnalysis && <PWaveEvidence report={measurement.pWaveAnalysis} />}
           {pair && (
             <dl className="model-classes" aria-label="Algorithmische Intervallschätzungen aus Einzelschlägen">
               {intervalLabels.map(([label, key]) => {
