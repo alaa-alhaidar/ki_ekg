@@ -7,7 +7,7 @@ from typing import Any, Mapping
 from urllib.request import Request, urlopen
 
 
-MODEL = os.getenv("EKG_CHAT_MODEL", "qwen3.5:4b")
+MODEL = os.getenv("EKG_CHAT_MODEL", "medgemma2:e4b")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 MEASUREMENT_FIELDS = (
     "status", "lead", "heartRate", "rrMs", "p_duration_ms", "pq_ms",
