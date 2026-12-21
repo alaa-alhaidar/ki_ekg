@@ -169,6 +169,12 @@ main { padding-bottom: 4rem; }
 .ecg-lead-order { margin: 0.25rem 0; color: var(--muted); font-size: 0.8rem; }
 .ecg-paper-view { border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
 .ecg-paper-view .result-image { display: block; width: 100%; height: auto; margin: 0; }
+.lead-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0; }
+.lead-tabs button { min-width: 2.8rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.35rem 0.6rem; background: white; color: inherit; font: inherit; cursor: pointer; }
+.lead-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: white; }
+.single-lead-plot { margin: 0; }
+.single-lead-plot figcaption { margin: 0.45rem 0; font-weight: 700; }
+.single-lead-plot svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
 .ecg-fullscreen { width: 96vw; max-width: none; height: 94dvh; max-height: none; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.7rem; background: white; }
 .ecg-fullscreen::backdrop { background: rgb(0 0 0 / 65%); }
 .ecg-fullscreen-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }

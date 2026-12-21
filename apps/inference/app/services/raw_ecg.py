@@ -112,6 +112,15 @@ def analyze_raw(payload: bytes) -> dict:
             break
 
     display = samples[:10 * rate]
+    display_rate = min(rate, 250)
+    display_step = max(1, rate // display_rate)
+    lead_display = {
+        "sampleRate": round(rate / display_step),
+        "signals": {
+            lead: np.round(display[::display_step, names.index(lead)], 4).tolist()
+            for lead in LEADS
+        },
+    }
     time = np.arange(display.shape[0]) / rate
     columns = (("I", "II", "III"), ("AVR", "AVL", "AVF"), ("V1", "V2", "V3"), ("V4", "V5", "V6"))
     mm_per_second, mm_per_mv = 25, 10
@@ -210,4 +219,5 @@ def analyze_raw(payload: bytes) -> dict:
             {key: value for key, value in beat.items() if key != "kind"}
             for beat in rhythm_report["beats"]
         ]
-    return {"plot": b64encode(output.getvalue()).decode("ascii"), "assessment": assessment}
+    return {"plot": b64encode(output.getvalue()).decode("ascii"),
+            "assessment": assessment, "leadDisplay": lead_display}

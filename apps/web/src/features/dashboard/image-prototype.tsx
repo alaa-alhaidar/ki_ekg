@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EcgChat } from "./ecg-chat";
-import { EcgViewer } from "./ecg-viewer";
+import { EcgViewer, type LeadDisplay } from "./ecg-viewer";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
 import type { DelineationBeat } from "./delineation-comparison";
@@ -11,6 +11,7 @@ import { intervalLabels, type IntervalValues } from "./interval-spans";
 type DigitizationResult = {
   plot: string;
   plotType?: "image/jpeg";
+  leadDisplay?: LeadDisplay;
   assessment: IntervalValues & {
     status: "complete" | "missing_lead" | "model_unavailable" | "short_model_unavailable" | "failed";
     lead?: string;
@@ -321,7 +322,8 @@ export function ImagePrototype() {
           {!hasResult && <p className="notice" role="status">{status}</p>}
           {pair && !isMitBih ? (
             <EcgViewer src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
-              alt="12-Kanal-EKG in klinischer Anordnung auf rotem Millimeterraster" />
+              alt="12-Kanal-EKG in klinischer Anordnung auf rotem Millimeterraster"
+              leadDisplay={result.leadDisplay} />
           ) : (
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
               alt={isMitBih ? "Zwei MIT-BIH-Ableitungen mit Referenzmarkierungen" : "Rekonstruierte EKG-Kurven"} />

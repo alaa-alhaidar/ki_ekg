@@ -1,14 +1,55 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+
+export type LeadDisplay = {
+  sampleRate: number;
+  signals: Record<string, number[]>;
+};
 
 type EcgViewerProps = {
   src: string;
   alt: string;
+  leadDisplay?: LeadDisplay;
 };
 
-export function EcgViewer({ src, alt }: EcgViewerProps) {
+const leads = ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"];
+const leadLabel = (lead: string) => lead.startsWith("AV") ? `aV${lead[2]}` : lead;
+
+function LeadPlot({ lead, samples, sampleRate }: { lead: string; samples: number[]; sampleRate: number }) {
+  const width = 1000;
+  const pxPerMv = 40;
+  const height = Math.max(240, Math.ceil((Math.max(...samples.map(Math.abs), 1.2) * pxPerMv + 24) * 2 / 40) * 40);
+  const middle = height / 2;
+  const points = useMemo(() => samples.map((value, index) =>
+    `${index * width / Math.max(1, sampleRate * 10 - 1)},${middle - value * pxPerMv}`).join(" "),
+    [height, sampleRate, samples]);
+
+  return (
+    <figure className="single-lead-plot">
+      <figcaption>Ableitung {leadLabel(lead)} · vollständige 10 Sekunden</figcaption>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img"
+        aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
+        <defs>
+          <pattern id={`small-grid-${lead}`} width="4" height="4" patternUnits="userSpaceOnUse">
+            <path d="M 4 0 L 0 0 0 4" fill="none" stroke="#efb4b8" strokeWidth="0.5" />
+          </pattern>
+          <pattern id={`grid-${lead}`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect width="20" height="20" fill={`url(#small-grid-${lead})`} />
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#c44c56" strokeWidth="0.8" />
+          </pattern>
+        </defs>
+        <rect width={width} height={height} fill={`url(#grid-${lead})`} />
+        <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </figure>
+  );
+}
+
+export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState("ALL");
+  const availableLeads = leads.filter((lead) => leadDisplay?.signals[lead]?.length);
 
   return (
     <div className="ecg-viewer">
@@ -19,8 +60,22 @@ export function EcgViewer({ src, alt }: EcgViewerProps) {
         </div>
       </div>
       <p className="ecg-lead-order">I · aVR · V1 · V4 / II · aVL · V2 · V5 / III · aVF · V3 · V6 · Rhythmus II</p>
-      <div className="ecg-paper-view">
-        <img className="result-image" src={src} alt={alt} />
+      {availableLeads.length > 0 && (
+        <div className="lead-tabs" role="tablist" aria-label="EKG-Ableitung auswählen">
+          {["ALL", ...availableLeads].map((lead) => (
+            <button type="button" role="tab" key={lead} aria-selected={selected === lead}
+              onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : leadLabel(lead)}</button>
+          ))}
+        </div>
+      )}
+      <div role="tabpanel">
+        {selected === "ALL" || !leadDisplay?.signals[selected] ? (
+          <div className="ecg-paper-view">
+            <img className="result-image" src={src} alt={alt} />
+          </div>
+        ) : (
+          <LeadPlot lead={selected} samples={leadDisplay.signals[selected]} sampleRate={leadDisplay.sampleRate} />
+        )}
       </div>
       <dialog ref={dialog} className="ecg-fullscreen" onClick={(event) => {
         if (event.target === dialog.current) dialog.current?.close();
