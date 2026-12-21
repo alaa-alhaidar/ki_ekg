@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EcgChat } from "./ecg-chat";
+import { EcgViewer } from "./ecg-viewer";
 import { MeasuredBeat, type MeasuredBeatData } from "./measured-beat";
 import { MedianBeat, type MedianBeatData } from "./median-beat";
 import type { DelineationBeat } from "./delineation-comparison";
@@ -318,10 +319,13 @@ export function ImagePrototype() {
         <section className="panel result-panel" aria-labelledby="result-heading">
           <h2 id="result-heading">{isMitBih ? "MIT-BIH-Rhythmusstreifen" : pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
           {!hasResult && <p className="notice" role="status">{status}</p>}
-          <div className={pair && !isMitBih ? "ecg-paper-fit" : undefined}>
+          {pair && !isMitBih ? (
+            <EcgViewer src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
+              alt="12-Kanal-EKG in klinischer Anordnung auf rotem Millimeterraster" />
+          ) : (
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
-              alt={isMitBih ? "Zwei MIT-BIH-Ableitungen mit Referenzmarkierungen" : pair ? "12-Kanal-EKG auf rotem Raster" : "Rekonstruierte EKG-Kurven"} />
-          </div>
+              alt={isMitBih ? "Zwei MIT-BIH-Ableitungen mit Referenzmarkierungen" : "Rekonstruierte EKG-Kurven"} />
+          )}
         </section>
       )}
       </div>
