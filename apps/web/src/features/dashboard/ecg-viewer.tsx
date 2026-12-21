@@ -15,6 +15,20 @@ type EcgViewerProps = {
 
 const leads = ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"];
 const leadLabel = (lead: string) => lead.startsWith("AV") ? `aV${lead[2]}` : lead;
+const leadFormulas: Record<string, string> = {
+  I: "I = LA − RA",
+  II: "II = LL − RA",
+  III: "III = LL − LA",
+  AVR: "aVR = RA − (LA + LL) / 2",
+  AVL: "aVL = LA − (RA + LL) / 2",
+  AVF: "aVF = LL − (RA + LA) / 2",
+  V1: "V1 = V1-Elektrode − WCT",
+  V2: "V2 = V2-Elektrode − WCT",
+  V3: "V3 = V3-Elektrode − WCT",
+  V4: "V4 = V4-Elektrode − WCT",
+  V5: "V5 = V5-Elektrode − WCT",
+  V6: "V6 = V6-Elektrode − WCT",
+};
 
 function LeadPlot({ lead, samples, sampleRate }: { lead: string; samples: number[]; sampleRate: number }) {
   const width = 1000;
@@ -28,6 +42,9 @@ function LeadPlot({ lead, samples, sampleRate }: { lead: string; samples: number
   return (
     <figure className="single-lead-plot">
       <figcaption>Ableitung {leadLabel(lead)} · vollständige 10 Sekunden</figcaption>
+      <p className="lead-formula"><strong>{leadFormulas[lead]}</strong>
+        {lead.startsWith("V") && " · WCT = (RA + LA + LL) / 3"}
+      </p>
       <svg viewBox={`0 0 ${width} ${height}`} role="img"
         aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
         <defs>
