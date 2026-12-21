@@ -175,6 +175,8 @@ main { padding-bottom: 4rem; }
 .ecg-chat-input button:disabled { opacity: 0.6; cursor: default; }
 .ecg-chat-answer { margin-top: 1rem; padding: 0.85rem; border-radius: 0.65rem; background: #eff6f2; }
 .ecg-chat-answer p { margin: 0.35rem 0 0; line-height: 1.55; white-space: pre-wrap; }
+.mit-bih-reference { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.mit-bih-reference h3, .mit-bih-reference p { margin: 0.35rem 0; }
 .site-footer { margin-top: 2rem; padding: 1.25rem 0; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: 0.875rem; }
 
 @media (max-width: 46rem) {

@@ -72,6 +72,15 @@ Im Web-Upload beide Dateien einer PTB-XL-Aufnahme (`.hea` und `.dat`)
 gemeinsam auswählen. Die App zeichnet alle zwölf Ableitungen und zeigt die
 Rhythmusmessung und Schlagmarkierungen für die ausgewertete Ableitung an.
 
+MIT-BIH-Arrhythmia-Aufnahmen werden ebenfalls unterstützt. Dafür die
+gleichnamigen Dateien `.hea` und `.dat` sowie optional `.atr` gemeinsam
+auswählen. Der Importer liest das Zwei-Kanal-WFDB-Format 212 bei 360 Hz und
+wertet die ersten zehn Sekunden aus. Die vollständige Langzeitaufnahme wird
+nicht auf einmal an die Messalgorithmen übergeben. Wenn `.atr` vorhanden ist,
+zeigt die Webansicht die Referenz-Schlagtypen und ihre Häufigkeiten getrennt
+von der automatischen Erkennung. `.xws` ist eine Anzeige-Konfiguration und
+wird nicht benötigt.
+
 Die obere **Originalkurve** bietet die zwölf Ableitungen im angezeigten
 Schlagausschnitt. Zoom und der horizontale Regler ändern den Ausschnitt,
 ohne die Messsamples zu verändern. Mit aktiviertem **Messlineal** wählt man

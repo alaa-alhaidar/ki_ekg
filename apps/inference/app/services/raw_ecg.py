@@ -1,4 +1,4 @@
-"""Read a PTB-XL-style WFDB pair without following header file references."""
+"""Read supported WFDB uploads without following header file references."""
 
 from base64 import b64encode
 from io import BytesIO
@@ -9,6 +9,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MultipleLocator
 import numpy as np
 from app.services.digital_rhythm import BEAT_MARKERS
+from app.services.mit_bih import UploadParts, annotation_report, decode_format_212, split_upload
 from app.services.neurokit_ecg import measure_digital
 
 RAW_ECG_TYPE = "application/octet-stream"
@@ -16,15 +17,13 @@ LEADS = ("I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V
 
 
 def decode_pair(payload: bytes) -> tuple[np.ndarray, int, list[str]]:
-    header_size = int.from_bytes(payload[:4], "big")
-    if not 0 < header_size <= 8192:
-        raise ValueError()
-    lines = payload[4:4 + header_size].decode("ascii").splitlines()
+    parts = split_upload(payload)
+    lines = parts.header.decode("ascii").splitlines()
     _, channels, rate, count, *_ = lines[0].split()
     rate, count = int(rate), int(count)
     if channels != "12" or rate not in {100, 500} or not rate * 2.5 <= count <= rate * 60:
         raise ValueError()
-    raw = payload[4 + header_size:]
+    raw = parts.samples
     if len(raw) != count * 12 * 2:
         raise ValueError()
     names, gains, baselines = [], [], []
@@ -47,11 +46,62 @@ def decode_pair(payload: bytes) -> tuple[np.ndarray, int, list[str]]:
     return scaled, rate, names
 
 
+def analyze_mit_bih(parts: UploadParts) -> dict:
+    samples, rate, names, record = decode_format_212(parts)
+    display = samples[:10 * rate]
+    assessment = {"status": "missing_lead", "sourceFormat": "MIT-BIH", "record": record,
+                  "recordDurationMs": round(len(samples) * 1000 / rate)}
+    for lead in ("MLII", "II", "V5", names[0]):
+        if lead not in names:
+            continue
+        measured = measure_digital(display[:, names.index(lead)], rate, display, names)
+        if measured:
+            assessment.update({"status": "complete", "lead": lead, **measured})
+            break
+    reference = annotation_report(parts.annotations, rate)
+    assessment["mitBihReference"] = reference
+
+    time = np.arange(len(display)) / rate
+    mm_per_second, mm_per_mv = 25, 10
+    figure = Figure(figsize=(10.5, 4.8))
+    axes = figure.subplots(2, 1, sharex=True)
+    visible_reference = reference.get("visibleBeats", [])
+    for index, (axis, name) in enumerate(zip(axes, names)):
+        signal = display[:, index] * mm_per_mv
+        axis.plot(time * mm_per_second, signal, linewidth=0.8, color="#191919")
+        axis.text(1, max(1, float(signal.max()) + 1), name, fontsize=9, weight="bold")
+        if index == 0:
+            for beat in visible_reference:
+                seconds = beat["ms"] / 1000
+                sample = min(len(signal) - 1, round(seconds * rate))
+                axis.annotate(beat["label"], (seconds * mm_per_second, signal[sample]),
+                              xytext=(0, 7), textcoords="offset points", ha="center",
+                              fontsize=7, weight="bold", color="#174b82")
+        axis.set_xlim(0, 10 * mm_per_second)
+        axis.xaxis.set_major_locator(MultipleLocator(5))
+        axis.xaxis.set_minor_locator(MultipleLocator(1))
+        axis.yaxis.set_major_locator(MultipleLocator(5))
+        axis.yaxis.set_minor_locator(MultipleLocator(1))
+        axis.tick_params(which="both", bottom=False, left=False, labelbottom=False, labelleft=False)
+        axis.set_axisbelow(True)
+        axis.grid(which="minor", color="#efb4b8", linewidth=0.35)
+        axis.grid(which="major", color="#c44c56", linewidth=0.65)
+    axes[-1].set_xlabel("Erste 10 s · 25 mm/s · 10 mm/mV · blaue Zeichen = MIT-BIH-Referenz")
+    figure.tight_layout()
+    output = BytesIO()
+    figure.savefig(output, format="png", dpi=175)
+    return {"plot": b64encode(output.getvalue()).decode("ascii"), "assessment": assessment}
+
+
 def analyze_raw(payload: bytes) -> dict:
     try:
+        parts = split_upload(payload)
+        first = parts.header.decode("ascii").splitlines()[0].split()
+        if len(first) >= 3 and first[1] == "2" and int(float(first[2])) == 360:
+            return analyze_mit_bih(parts)
         samples, rate, names = decode_pair(payload)
     except (ValueError, IndexError, OverflowError):
-        raise HTTPException(422, "Bitte ein passendes PTB-XL-Dateipaar (.hea und .dat) auswählen.")
+        raise HTTPException(422, "Bitte passende PTB-XL- oder MIT-BIH-WFDB-Dateien auswählen.")
 
     assessment = {"status": "missing_lead"}
     for lead in ("II", "I", "V5", "V6"):

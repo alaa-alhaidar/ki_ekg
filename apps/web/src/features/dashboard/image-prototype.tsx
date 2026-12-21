@@ -22,6 +22,15 @@ type DigitizationResult = {
     measuredBeat?: MeasuredBeatData;
     medianBeat?: MedianBeatData;
     delineationComparison?: DelineationBeat[];
+    sourceFormat?: "MIT-BIH";
+    record?: string;
+    recordDurationMs?: number;
+    mitBihReference?: {
+      available: boolean;
+      totalBeats?: number;
+      beatCounts?: { label: string; description: string; count: number }[];
+      visibleBeats?: { ms: number; label: string; description: string }[];
+    };
   };
 };
 
@@ -75,7 +84,7 @@ function useImageUrl(image?: Blob) {
 export function ImagePrototype() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
-  const [pair, setPair] = useState<{ header: File; samples: File }>();
+  const [pair, setPair] = useState<{ header: File; samples: File; annotations?: File }>();
   const [result, setResult] = useState<DigitizationResult>();
   const [resultJobId, setResultJobId] = useState<string>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
@@ -95,6 +104,7 @@ export function ImagePrototype() {
   const amplitude = Math.max(0.00001, ...trace.map(Math.abs));
   const activeStep = hasResult ? 2 : busy || (failed && hasInput) || result ? 1 : 0;
   const stepFailed = failed || (result !== undefined && !hasResult);
+  const isMitBih = measurement?.sourceFormat === "MIT-BIH";
   const chatMeasurement: Record<string, unknown> | undefined = measurement ? {
     status: measurement.status,
     lead: measurement.lead,
@@ -119,9 +129,12 @@ export function ImagePrototype() {
       && selected[0].size <= fileLimit ? selected[0] : undefined;
     const header = selected.find((item) => item.name.toLowerCase().endsWith(".hea"));
     const samples = selected.find((item) => item.name.toLowerCase().endsWith(".dat"));
-    const raw = selected.length === 2 && header && samples
+    const annotations = selected.find((item) => item.name.toLowerCase().endsWith(".atr"));
+    const raw = (selected.length === 2 || selected.length === 3) && header && samples
       && header.name.slice(0, -4) === samples.name.slice(0, -4)
-      && header.size <= 8192 && header.size + samples.size + 4 <= fileLimit ? { header, samples } : undefined;
+      && (!annotations || annotations.name.slice(0, -4) === header.name.slice(0, -4))
+      && header.size <= 8192 && header.size + samples.size + (annotations?.size ?? 0) + 12 <= fileLimit
+      ? { header, samples, annotations } : undefined;
     const valid = Boolean(image || raw);
     setFile(image);
     setPair(raw);
@@ -129,7 +142,7 @@ export function ImagePrototype() {
     setResultJobId(undefined);
     setFailed(!valid);
     setStatus(valid ? "Bereit zur Digitalisierung."
-      : `Bitte ein gleichnamiges .hea/.dat-Paar oder ein JPG/PNG bis ${remote ? 4 : 10} MB auswählen.`);
+      : `Bitte gleichnamige .hea/.dat-Dateien, optional mit .atr, oder ein JPG/PNG bis ${remote ? 4 : 10} MB auswählen.`);
   }
 
   async function digitize() {
@@ -145,9 +158,18 @@ export function ImagePrototype() {
     try {
       let body: Blob | undefined = file;
       if (pair) {
-        const prefix = new ArrayBuffer(4);
-        new DataView(prefix).setUint32(0, pair.header.size);
-        body = new Blob([prefix, pair.header, pair.samples], { type: "application/octet-stream" });
+        if (pair.annotations) {
+          const prefix = new ArrayBuffer(12);
+          const view = new DataView(prefix);
+          new Uint8Array(prefix).set(new TextEncoder().encode("EKG2"));
+          view.setUint32(4, pair.header.size);
+          view.setUint32(8, pair.annotations.size);
+          body = new Blob([prefix, pair.header, pair.annotations, pair.samples], { type: "application/octet-stream" });
+        } else {
+          const prefix = new ArrayBuffer(4);
+          new DataView(prefix).setUint32(0, pair.header.size);
+          body = new Blob([prefix, pair.header, pair.samples], { type: "application/octet-stream" });
+        }
       }
       const response = await fetch(remote ? "/api/ekg" : "/api/digitize", {
         method: "POST",
@@ -168,7 +190,7 @@ export function ImagePrototype() {
   }
 
   return (
-    <div className={pair && result ? "workspace fit-ecg-result" : "workspace"}>
+    <div className={pair && result && !isMitBih ? "workspace fit-ecg-result" : "workspace"}>
       {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
           <div className="measurement-summary">
@@ -183,7 +205,7 @@ export function ImagePrototype() {
             </dl>
           )}
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
-          {pair && (
+          {pair && !isMitBih && (
             <dl className="model-classes" aria-label="Algorithmische Intervallschätzungen aus Einzelschlägen">
               {intervalLabels.map(([label, key]) => {
                 const ms = measurement[key];
@@ -206,7 +228,9 @@ export function ImagePrototype() {
             </svg>
           )}
           <p className="muted">{pair
-            ? measurement.delineationComparison
+            ? isMitBih
+              ? `MIT-BIH-Aufnahme ${measurement.record} · ausgewertet werden die ersten 10 Sekunden`
+              : measurement.delineationComparison
               ? "Mit NeuroKit2 und lokaler Flankenprüfung geschätzt · QT ohne Frequenzkorrektur"
               : "Mit NeuroKit2 geschätzt · QT ohne Frequenzkorrektur · Forschungsprototyp"
             : "Automatisch geschätzte Werte · Forschungsprototyp"}</p>
@@ -216,6 +240,20 @@ export function ImagePrototype() {
           )}
           {measurement.medianBeat && (
             <MedianBeat beat={measurement.medianBeat} originalLead={measurement.lead} single={measurement} />
+          )}
+          {isMitBih && measurement.mitBihReference && (
+            <section className="mit-bih-reference" aria-labelledby="mit-bih-reference-heading">
+              <h3 id="mit-bih-reference-heading">MIT-BIH-Referenzannotation</h3>
+              {measurement.mitBihReference.available ? <>
+                <p>{measurement.mitBihReference.totalBeats?.toLocaleString("de-DE")} gelabelte Schläge in der vollständigen Aufnahme.</p>
+                <dl className="model-classes">
+                  {measurement.mitBihReference.beatCounts?.map((item) => (
+                    <div key={item.label}><dt>{item.label}</dt><dd>{item.count.toLocaleString("de-DE")} · {item.description}</dd></div>
+                  ))}
+                </dl>
+                <p className="muted">Blaue Zeichen in der Kurve stammen aus der .atr-Datei und sind keine automatische Vorhersage.</p>
+              </> : <p className="muted">Keine .atr-Datei hochgeladen. Die Signalanalyse funktioniert ohne Referenzlabels.</p>}
+            </section>
           )}
         </header>
       )}
@@ -240,21 +278,21 @@ export function ImagePrototype() {
       <div className="input-grid">
         <section className="panel upload-panel" aria-labelledby="upload-heading">
           <h2 id="upload-heading">EKG auswählen</h2>
-          <p className="muted">Für PTB‑XL die gleichnamigen .hea- und .dat-Dateien zusammen auswählen.</p>
+          <p className="muted">Für PTB‑XL .hea und .dat auswählen; bei MIT‑BIH optional zusätzlich die gleichnamige .atr-Datei.</p>
           <label className="dropzone" aria-disabled={busy}
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
             onDrop={(event) => { event.preventDefault(); selectFiles(event.dataTransfer.files); }}>
-            <input ref={fileInput} className="file-input" type="file" accept="image/png,image/jpeg,.hea,.dat" multiple disabled={busy}
+            <input ref={fileInput} className="file-input" type="file" accept="image/png,image/jpeg,.hea,.dat,.atr" multiple disabled={busy}
               onChange={(event) => {
                 selectFiles(event.target.files);
                 event.target.value = "";
               }} />
             <span className="upload-symbol" aria-hidden="true">↑</span>
             <span className="file-action">{hasInput ? "Andere Dateien auswählen" : "Dateien auswählen"}</span>
-            <span className="muted">oder hierher ziehen · WFDB, JPG oder PNG · bis {remote ? 4 : 10} MB</span>
+            <span className="muted">oder hierher ziehen · PTB‑XL, MIT‑BIH, JPG oder PNG · bis {remote ? 4 : 10} MB</span>
           </label>
           {file && <p className="filename" title={file.name}>{file.name}</p>}
-          {pair && <p className="filename">{pair.header.name} + {pair.samples.name}</p>}
+          {pair && <p className="filename">{pair.header.name} + {pair.samples.name}{pair.annotations ? ` + ${pair.annotations.name}` : ""}</p>}
           <button className="primary-action" type="button" onClick={digitize} disabled={busy}>
             {busy && (
               <svg className="processing-ecg" viewBox="0 0 64 24" aria-hidden="true">
@@ -278,11 +316,11 @@ export function ImagePrototype() {
       )}
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
-          <h2 id="result-heading">{pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
+          <h2 id="result-heading">{isMitBih ? "MIT-BIH-Rhythmusstreifen" : pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
           {!hasResult && <p className="notice" role="status">{status}</p>}
-          <div className={pair ? "ecg-paper-fit" : undefined}>
+          <div className={pair && !isMitBih ? "ecg-paper-fit" : undefined}>
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
-              alt={pair ? "12-Kanal-EKG auf rotem Raster" : "Rekonstruierte EKG-Kurven"} />
+              alt={isMitBih ? "Zwei MIT-BIH-Ableitungen mit Referenzmarkierungen" : pair ? "12-Kanal-EKG auf rotem Raster" : "Rekonstruierte EKG-Kurven"} />
           </div>
         </section>
       )}
