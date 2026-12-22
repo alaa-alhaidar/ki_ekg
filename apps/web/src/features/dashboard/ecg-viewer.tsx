@@ -38,7 +38,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
 }) {
   const [tool, setTool] = useState<"measure" | "select">("measure");
   const [markers, setMarkers] = useState<{ x: number; y: number }[]>([]);
-  const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
+  const [zoomRange, setZoomRange] = useState<[number, number, number, number] | null>(null);
   const plotWidth = 1000;
   const plotLeft = 55;
   const pxPerMv = 40;
@@ -50,7 +50,9 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
     `${plotLeft + index * plotWidth / Math.max(1, sampleRate * 10 - 1)},${middle - value * pxPerMv}`).join(" "),
     [middle, plotWidth, sampleRate, samples]);
   const visibleLeft = zoomRange?.[0] ?? 0;
+  const visibleTop = zoomRange?.[2] ?? 0;
   const visibleWidth = zoomRange ? zoomRange[1] - zoomRange[0] : width;
+  const visibleHeight = zoomRange ? zoomRange[3] - zoomRange[2] : height;
   const measurement = markers.length === 2 ? {
     milliseconds: Math.abs(markers[1].x - markers[0].x) / plotWidth * 10_000,
     millivolts: Math.abs(markers[1].y - markers[0].y) / pxPerMv,
@@ -59,7 +61,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
   const choosePoint = (event: ReactMouseEvent<SVGSVGElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = visibleLeft + (event.clientX - bounds.left) / bounds.width * visibleWidth;
-    const y = (event.clientY - bounds.top) / bounds.height * height;
+    const y = visibleTop + (event.clientY - bounds.top) / bounds.height * visibleHeight;
     if (x < plotLeft || x > width) return;
     setMarkers((current) => current.length >= 2 ? [{ x, y }] : [...current, { x, y }]);
   };
@@ -73,7 +75,9 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
     if (markers.length !== 2) return;
     const start = Math.max(plotLeft, Math.min(markers[0].x, markers[1].x));
     const end = Math.min(width, Math.max(markers[0].x, markers[1].x));
-    if (end - start >= 20) setZoomRange([start, end]);
+    const top = Math.max(0, Math.min(markers[0].y, markers[1].y));
+    const bottom = Math.min(height, Math.max(markers[0].y, markers[1].y));
+    if (end - start >= 20 && bottom - top >= 20) setZoomRange([start, end, top, bottom]);
   };
 
   const resetDetail = () => {
@@ -96,7 +100,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
       <div className="lead-tool-status" aria-live="polite">
         {markers.length < 2 && <span>{tool === "measure" ? `Punkt ${markers.length + 1} in der Kurve setzen` : `Grenze ${markers.length + 1} des Ausschnitts setzen`}</span>}
         {tool === "measure" && measurement && <><strong>Δt: {measurement.milliseconds.toFixed(0)} ms</strong><strong>ΔU: {measurement.millivolts.toFixed(2)} mV</strong></>}
-        {tool === "select" && measurement && <strong>Gewählter Ausschnitt: {measurement.milliseconds.toFixed(0)} ms</strong>}
+        {tool === "select" && measurement && <strong>Gewähltes Rechteck: {measurement.milliseconds.toFixed(0)} ms × {measurement.millivolts.toFixed(2)} mV</strong>}
       </div>
       <div className="single-lead-chart">
         <figcaption className="single-lead-identity">
@@ -105,7 +109,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
           <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
           <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
         </figcaption>
-        <svg viewBox={`${visibleLeft} 0 ${visibleWidth} ${height}`} role="img" onClick={choosePoint}
+        <svg viewBox={`${visibleLeft} ${visibleTop} ${visibleWidth} ${visibleHeight}`} role="img" onClick={choosePoint}
           className="interactive-lead-svg"
           aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
         <defs>
@@ -121,10 +125,10 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
           fill={`url(#grid-${lead})`} />
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         {tool === "select" && markers.length === 2 && <rect className="ecg-selection"
-          x={Math.min(markers[0].x, markers[1].x)} y="0"
-          width={Math.abs(markers[1].x - markers[0].x)} height={height} />}
+          x={Math.min(markers[0].x, markers[1].x)} y={Math.min(markers[0].y, markers[1].y)}
+          width={Math.abs(markers[1].x - markers[0].x)} height={Math.abs(markers[1].y - markers[0].y)} />}
         {markers.map((marker, index) => <g key={`${marker.x}-${index}`} className="ecg-measure-marker">
-          <line x1={marker.x} y1="0" x2={marker.x} y2={height} />
+          {tool === "measure" && <line x1={marker.x} y1="0" x2={marker.x} y2={height} />}
           <circle cx={marker.x} cy={marker.y} r="4" />
           <text x={marker.x + 6} y={Math.max(14, marker.y - 7)}>P{index + 1}</text>
         </g>)}
