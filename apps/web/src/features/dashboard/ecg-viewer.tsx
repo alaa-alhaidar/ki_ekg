@@ -74,6 +74,7 @@ export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
       <div className="ecg-viewer-toolbar" aria-label="Darstellung des 12-Kanal-EKGs">
         <span><strong>25 mm/s</strong> · <strong>10 mm/mV</strong></span>
         <div className="ecg-viewer-actions">
+          <button type="button" onClick={() => window.print()}>Drucken</button>
           <button type="button" onClick={() => dialog.current?.showModal()}>Vollbild</button>
         </div>
       </div>
