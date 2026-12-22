@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 
-DEMO_RECORDS = {1: "00001_hr", 2: "00002_hr"}
+DEMO_RECORDS = {1: "00001_hr", 2: "00005_hr"}
 DEFAULT_DEMO_DIR = Path(__file__).resolve().parents[4] / "data" / "demo"
 
 
