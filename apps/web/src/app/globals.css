@@ -190,9 +190,9 @@ main { padding-bottom: 4rem; }
 .lead-formula { margin: 0.35rem 0 0.55rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lead-formula strong { color: inherit; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
-.ecg-axis-label { fill: #475569; font-size: 15px; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.ecg-axis-y { text-anchor: end; }
-.ecg-axis-title { fill: #334155; font-size: 13px; font-weight: 700; text-anchor: middle; }
+.ecg-calibration { fill: none; stroke: #191919; stroke-width: 1.5px; }
+.ecg-calibration-label { fill: #334155; font-size: 13px; text-anchor: middle; }
+.ecg-standard-legend { fill: #334155; font-size: 14px; font-weight: 700; text-anchor: end; }
 .heart-lead-map { padding: clamp(0.75rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: 0.55rem; background: #fbfcfb; }
 .heart-lead-map h3, .heart-lead-map p { margin: 0.25rem 0 0.6rem; }
 .anatomical-heart-layout { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(13rem, 0.7fr); align-items: center; gap: clamp(0.75rem, 3vw, 2rem); }

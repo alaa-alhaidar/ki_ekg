@@ -37,16 +37,13 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
   lead: string; samples: number[]; sampleRate: number; record?: string; dataset?: string;
 }) {
   const plotWidth = 1000;
-  const plotLeft = 58;
-  const plotTop = 18;
-  const plotBottom = 38;
+  const plotLeft = 55;
+  const legendHeight = 28;
   const pxPerMv = 40;
   const signalHeight = Math.max(240, Math.ceil((Math.max(...samples.map(Math.abs), 1.2) * pxPerMv + 24) * 2 / 40) * 40);
-  const width = plotLeft + plotWidth + 12;
-  const height = plotTop + signalHeight + plotBottom;
-  const middle = plotTop + signalHeight / 2;
-  const maxWholeMv = Math.floor(signalHeight / (2 * pxPerMv));
-  const mvTicks = Array.from({ length: maxWholeMv * 2 + 1 }, (_, index) => index - maxWholeMv);
+  const width = plotLeft + plotWidth;
+  const height = signalHeight + legendHeight;
+  const middle = signalHeight / 2;
   const points = useMemo(() => samples.map((value, index) =>
     `${plotLeft + index * plotWidth / Math.max(1, sampleRate * 10 - 1)},${middle - value * pxPerMv}`).join(" "),
     [middle, plotWidth, sampleRate, samples]);
@@ -74,19 +71,12 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
             <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#c44c56" strokeWidth="0.8" />
           </pattern>
         </defs>
-        <rect x={plotLeft} y={plotTop} width={plotWidth} height={signalHeight}
+        <rect x={plotLeft} y="0" width={plotWidth} height={signalHeight}
           fill={`url(#grid-${lead})`} />
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-        {Array.from({ length: 11 }, (_, second) => (
-          <text className="ecg-axis-label" key={`s-${second}`}
-            x={plotLeft + second * plotWidth / 10} y={height - 10}>{second}</text>
-        ))}
-        <text className="ecg-axis-title" x={plotLeft + plotWidth / 2} y={height - 2}>Sekunden</text>
-        {mvTicks.map((mv) => (
-          <text className="ecg-axis-label ecg-axis-y" key={`mv-${mv}`}
-            x={plotLeft - 10} y={middle - mv * pxPerMv + 5}>{mv}</text>
-        ))}
-        <text className="ecg-axis-title" x="8" y="14">mV</text>
+        <path className="ecg-calibration" d={`M5 ${middle} H12 V${middle - pxPerMv} H32 V${middle} H42`} />
+        <text className="ecg-calibration-label" x="23" y={middle - pxPerMv - 8}>1 mV</text>
+        <text className="ecg-standard-legend" x={width - 8} y={height - 8}>25 mm/s · 10 mm/mV</text>
       </svg>
     </figure>
   );
