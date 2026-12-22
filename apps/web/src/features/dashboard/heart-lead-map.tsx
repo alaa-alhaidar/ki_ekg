@@ -13,15 +13,24 @@ type Region = keyof typeof regions;
 
 const anatomyPoints = [
   { name: "Obere Hohlvene", x: 445, y: 250 },
+  { name: "Untere Hohlvene", x: 500, y: 1120 },
   { name: "Aorta", x: 720, y: 250 },
   { name: "Lungenarterienstamm", x: 676, y: 500 },
+  { name: "Lungenarterie", x: 945, y: 475 },
+  { name: "Lungenvenen", x: 1030, y: 625 },
   { name: "Rechter Vorhof", x: 430, y: 650 },
   { name: "Linker Vorhof", x: 900, y: 570 },
+  { name: "Pulmonalklappe", x: 650, y: 610 },
+  { name: "Aortenklappe", x: 735, y: 625 },
   { name: "Trikuspidalklappe", x: 555, y: 755 },
   { name: "Mitralklappe", x: 805, y: 705 },
+  { name: "Sehnenfäden", x: 805, y: 805 },
+  { name: "Papillarmuskel", x: 820, y: 925 },
   { name: "Rechte Herzkammer", x: 565, y: 930 },
   { name: "Linke Herzkammer", x: 835, y: 925 },
   { name: "Kammerscheidewand", x: 700, y: 950 },
+  { name: "Herzmuskel", x: 980, y: 960 },
+  { name: "Herzinnenhaut", x: 775, y: 1035 },
   { name: "Herzspitze", x: 805, y: 1170 },
 ];
 
