@@ -108,6 +108,8 @@ main { padding-bottom: 4rem; }
 }
 .preview-stage img { display: block; width: 100%; height: auto; }
 .result-panel { margin-top: 1rem; }
+.record-identity { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin: 0.35rem 0 0.6rem; padding: 0.55rem 0.7rem; border-left: 0.3rem solid var(--accent); border-radius: 0.35rem; background: #eef6f2; }
+.record-identity code { font-size: 1em; font-weight: 700; }
 .measured-beat { margin: 0.75rem auto 0; width: min(100%, 50rem); }
 .measured-beat figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 0.8rem; margin-bottom: 0.45rem; }
 .measured-beat svg { display: block; width: 100%; height: auto; max-height: 58svh; }

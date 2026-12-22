@@ -16,10 +16,12 @@ RAW_ECG_TYPE = "application/octet-stream"
 LEADS = ("I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6")
 
 
-def decode_pair(payload: bytes) -> tuple[np.ndarray, int, list[str]]:
+def decode_pair(payload: bytes) -> tuple[np.ndarray, int, list[str], str]:
     parts = split_upload(payload)
     lines = parts.header.decode("ascii").splitlines()
-    _, channels, rate, count, *_ = lines[0].split()
+    record, channels, rate, count, *_ = lines[0].split()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", record):
+        raise ValueError()
     rate, count = int(rate), int(count)
     if channels != "12" or rate not in {100, 500} or not rate * 2.5 <= count <= rate * 60:
         raise ValueError()
@@ -43,7 +45,7 @@ def decode_pair(payload: bytes) -> tuple[np.ndarray, int, list[str]]:
     scaled = (samples - baselines) / gains
     if not np.isfinite(scaled).all() or np.max(np.abs(scaled)) > 20:
         raise ValueError()
-    return scaled, rate, names
+    return scaled, rate, names, record
 
 
 def analyze_mit_bih(parts: UploadParts) -> dict:
@@ -99,16 +101,17 @@ def analyze_raw(payload: bytes) -> dict:
         first = parts.header.decode("ascii").splitlines()[0].split()
         if len(first) >= 3 and first[1] == "2" and int(float(first[2])) == 360:
             return analyze_mit_bih(parts)
-        samples, rate, names = decode_pair(payload)
+        samples, rate, names, record = decode_pair(payload)
     except (ValueError, IndexError, OverflowError):
         raise HTTPException(422, "Bitte passende PTB-XL- oder MIT-BIH-WFDB-Dateien auswählen.")
 
-    assessment = {"status": "missing_lead"}
+    assessment = {"status": "missing_lead", "sourceFormat": "PTB-XL", "record": record}
     for lead in ("II", "I", "V5", "V6"):
         signal = samples[:, names.index(lead)]
         measured = measure_digital(signal, rate, samples, names)
         if measured:
-            assessment = {"status": "complete", "lead": lead, **measured}
+            assessment = {"status": "complete", "sourceFormat": "PTB-XL", "record": record,
+                          "lead": lead, **measured}
             break
 
     display = samples[:10 * rate]
