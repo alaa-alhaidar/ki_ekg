@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { HeartLeadMap } from "./heart-lead-map";
 
 export type LeadDisplay = {
@@ -36,6 +36,9 @@ const leadFormulas: Record<string, string> = {
 function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
   lead: string; samples: number[]; sampleRate: number; record?: string; dataset?: string;
 }) {
+  const [tool, setTool] = useState<"measure" | "select">("measure");
+  const [markers, setMarkers] = useState<{ x: number; y: number }[]>([]);
+  const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
   const plotWidth = 1000;
   const plotLeft = 55;
   const pxPerMv = 40;
@@ -46,6 +49,37 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
   const points = useMemo(() => samples.map((value, index) =>
     `${plotLeft + index * plotWidth / Math.max(1, sampleRate * 10 - 1)},${middle - value * pxPerMv}`).join(" "),
     [middle, plotWidth, sampleRate, samples]);
+  const visibleLeft = zoomRange?.[0] ?? 0;
+  const visibleWidth = zoomRange ? zoomRange[1] - zoomRange[0] : width;
+  const measurement = markers.length === 2 ? {
+    milliseconds: Math.abs(markers[1].x - markers[0].x) / plotWidth * 10_000,
+    millivolts: Math.abs(markers[1].y - markers[0].y) / pxPerMv,
+  } : null;
+
+  const choosePoint = (event: ReactMouseEvent<SVGSVGElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = visibleLeft + (event.clientX - bounds.left) / bounds.width * visibleWidth;
+    const y = (event.clientY - bounds.top) / bounds.height * height;
+    if (x < plotLeft || x > width) return;
+    setMarkers((current) => current.length >= 2 ? [{ x, y }] : [...current, { x, y }]);
+  };
+
+  const changeTool = (next: "measure" | "select") => {
+    setTool(next);
+    setMarkers([]);
+  };
+
+  const enlargeSelection = () => {
+    if (markers.length !== 2) return;
+    const start = Math.max(plotLeft, Math.min(markers[0].x, markers[1].x));
+    const end = Math.min(width, Math.max(markers[0].x, markers[1].x));
+    if (end - start >= 20) setZoomRange([start, end]);
+  };
+
+  const resetDetail = () => {
+    setZoomRange(null);
+    setMarkers([]);
+  };
 
   return (
     <figure className="single-lead-plot">
@@ -53,6 +87,17 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
       <p className="lead-formula"><strong>{leadFormulas[lead]}</strong>
         {lead.startsWith("V") && " · WCT = (RA + LA + LL) / 3"}
       </p>
+      <div className="lead-tool-tabs" role="tablist" aria-label="Werkzeug für die EKG-Ableitung">
+        <button type="button" role="tab" aria-selected={tool === "measure"} onClick={() => changeTool("measure")}>Messung</button>
+        <button type="button" role="tab" aria-selected={tool === "select"} onClick={() => changeTool("select")}>Ausschnitt</button>
+        {tool === "select" && <button type="button" disabled={markers.length !== 2} onClick={enlargeSelection}>Ausschnitt vergrößern</button>}
+        {zoomRange && <button type="button" onClick={resetDetail}>Zurücksetzen</button>}
+      </div>
+      <div className="lead-tool-status" aria-live="polite">
+        {markers.length < 2 && <span>{tool === "measure" ? `Punkt ${markers.length + 1} in der Kurve setzen` : `Grenze ${markers.length + 1} des Ausschnitts setzen`}</span>}
+        {tool === "measure" && measurement && <><strong>Δt: {measurement.milliseconds.toFixed(0)} ms</strong><strong>ΔU: {measurement.millivolts.toFixed(2)} mV</strong></>}
+        {tool === "select" && measurement && <strong>Gewählter Ausschnitt: {measurement.milliseconds.toFixed(0)} ms</strong>}
+      </div>
       <div className="single-lead-chart">
         <figcaption className="single-lead-identity">
           <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
@@ -60,7 +105,8 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
           <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
           <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
         </figcaption>
-        <svg viewBox={`0 0 ${width} ${height}`} role="img"
+        <svg viewBox={`${visibleLeft} 0 ${visibleWidth} ${height}`} role="img" onClick={choosePoint}
+          className="interactive-lead-svg"
           aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
         <defs>
           <pattern id={`small-grid-${lead}`} width="4" height="4" patternUnits="userSpaceOnUse">
@@ -74,6 +120,14 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
         <rect x="0" y="0" width={width} height={signalHeight}
           fill={`url(#grid-${lead})`} />
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+        {tool === "select" && markers.length === 2 && <rect className="ecg-selection"
+          x={Math.min(markers[0].x, markers[1].x)} y="0"
+          width={Math.abs(markers[1].x - markers[0].x)} height={height} />}
+        {markers.map((marker, index) => <g key={`${marker.x}-${index}`} className="ecg-measure-marker">
+          <line x1={marker.x} y1="0" x2={marker.x} y2={height} />
+          <circle cx={marker.x} cy={marker.y} r="4" />
+          <text x={marker.x + 6} y={Math.max(14, marker.y - 7)}>P{index + 1}</text>
+        </g>)}
         <path className="ecg-calibration" d={`M0 ${middle} H20 V${middle - pxPerMv} H40 V${middle} H55`} />
         <text className="ecg-calibration-label" x="30" y={middle - pxPerMv - 8}>1 mV</text>
         <text className="ecg-calibration-time" x="30" y={middle + 17}>200 ms</text>
@@ -129,7 +183,7 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
             <img className="result-image" src={src} alt={alt} />
           </div>
         ) : (
-          <LeadPlot lead={selected} samples={leadDisplay.signals[selected]}
+          <LeadPlot key={selected} lead={selected} samples={leadDisplay.signals[selected]}
             sampleRate={leadDisplay.sampleRate} record={record} dataset={dataset} />
         )}
       </div>

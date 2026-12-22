@@ -190,7 +190,17 @@ main { padding-bottom: 4rem; }
 .single-lead-duration { margin: 0.35rem 0; color: var(--muted); font-size: 0.85rem; }
 .lead-formula { margin: 0.35rem 0 0.55rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lead-formula strong { color: inherit; }
+.lead-tool-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0; }
+.lead-tool-tabs button { border: 2px solid color-mix(in srgb, var(--accent) 65%, white); border-radius: 0.4rem; padding: 0.35rem 0.65rem; background: white; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.lead-tool-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: white; }
+.lead-tool-tabs button:disabled { opacity: 0.45; cursor: not-allowed; }
+.lead-tool-status { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; min-height: 1.7rem; margin-bottom: 0.35rem; color: #334155; font-variant-numeric: tabular-nums; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; background: #fffafa; }
+.interactive-lead-svg { cursor: crosshair; }
+.ecg-selection { fill: rgb(15 118 110 / 14%); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.ecg-measure-marker line { stroke: #075985; stroke-width: 1.5px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.ecg-measure-marker circle { fill: white; stroke: #075985; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.ecg-measure-marker text { fill: #075985; font-size: 12px; font-weight: 800; paint-order: stroke; stroke: white; stroke-width: 3px; }
 .ecg-calibration { fill: none; stroke: #191919; stroke-width: 1.5px; }
 .ecg-calibration-label { fill: #334155; font-size: 13px; text-anchor: middle; }
 .ecg-calibration-time { fill: #334155; font-size: 11px; font-weight: 700; text-anchor: middle; }
