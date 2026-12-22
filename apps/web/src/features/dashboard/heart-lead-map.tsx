@@ -3,10 +3,10 @@
 import { useState, type CSSProperties } from "react";
 
 const regions = {
-  septal: { name: "Septal", leads: "V1–V2", color: "#5b8db8" },
-  anterior: { name: "Anterior", leads: "V3–V4", color: "#c96d5b" },
-  lateral: { name: "Lateral", leads: "I, aVL, V5–V6", color: "#8b6aa8" },
-  inferior: { name: "Inferior", leads: "II, III, aVF", color: "#609b72" },
+  septal: { name: "Septal", wall: "Kammerscheidewand", leads: "V1–V2", color: "#3379ad" },
+  anterior: { name: "Anterior", wall: "Vorderwand", leads: "V3–V4", color: "#c44c3d" },
+  lateral: { name: "Lateral", wall: "Seitenwand", leads: "I, aVL, V5–V6", color: "#76529b" },
+  inferior: { name: "Inferior", wall: "Unterwand", leads: "II, III, aVF", color: "#398456" },
 } as const;
 
 type Region = keyof typeof regions;
@@ -51,20 +51,20 @@ export function HeartLeadMap() {
               alt="Anatomische Vorderansicht eines menschlichen Herzens mit Vorhöfen, Kammern, Klappen und großen Gefäßen" />
             <svg className="heart-territory-overlay" viewBox="0 0 1400 1280" aria-hidden="true">
               <g className={selected === "septal" ? "territory active" : "territory"}>
-                <path style={{ fill: regions.septal.color }} d="M590 510 C660 470 735 510 770 590 L770 1055 C725 1115 660 1110 615 1050 Z" />
-                <text x="681" y="780">Septal</text><text x="681" y="820">V1–V2</text>
+                <path style={{ fill: regions.septal.color }} d="M620 615 C650 580 704 575 738 620 L748 1015 C718 1070 666 1080 626 1030 Z" />
+                <text x="684" y="790">Septum</text><text x="684" y="830">V1–V2</text>
               </g>
               <g className={selected === "anterior" ? "territory active" : "territory"}>
-                <path style={{ fill: regions.anterior.color }} d="M690 520 C790 500 905 560 955 675 L905 1055 C845 1145 730 1135 665 1055 L665 635 C670 590 677 550 690 520 Z" />
-                <text x="826" y="865">Anterior</text><text x="826" y="905">V3–V4</text>
+                <path style={{ fill: regions.anterior.color }} d="M744 620 C808 575 897 606 940 680 C965 780 944 930 900 1035 C854 1080 790 1060 752 1010 Z" />
+                <text x="846" y="825">Vorderwand</text><text x="846" y="865">V3–V4</text>
               </g>
               <g className={selected === "lateral" ? "territory active" : "territory"}>
-                <path style={{ fill: regions.lateral.color }} d="M895 580 C1005 610 1065 720 1072 850 C1080 1010 1000 1135 900 1175 L850 1080 C925 970 950 790 895 580 Z" />
-                <text x="986" y="900">Lateral</text><text x="986" y="940">I, aVL, V5–V6</text>
+                <path style={{ fill: regions.lateral.color }} d="M936 650 C1015 675 1062 758 1068 855 C1072 980 1015 1090 923 1152 L888 1065 C948 950 970 786 936 650 Z" />
+                <text x="1005" y="900">Seitenwand</text><text x="1005" y="940">I, aVL, V5–V6</text>
               </g>
               <g className={selected === "inferior" ? "territory active" : "territory"}>
-                <path style={{ fill: regions.inferior.color }} d="M445 1030 C590 1110 770 1165 945 1050 L1015 1125 C880 1240 650 1260 475 1165 Z" />
-                <text x="720" y="1175">Inferior · II, III, aVF</text>
+                <path style={{ fill: regions.inferior.color }} d="M520 1070 C638 1135 800 1175 936 1072 L998 1138 C852 1242 660 1255 505 1162 Z" />
+                <text x="745" y="1185">Unterwand · II, III, aVF</text>
               </g>
               {anatomyPoints.map(({ name, x, y }) => {
                 const width = Math.max(150, name.length * 25);
@@ -88,7 +88,7 @@ export function HeartLeadMap() {
             <button type="button" key={region} aria-pressed={selected === region}
               onClick={() => setSelected(selected === region ? null : region)}
               style={{ "--region-color": regions[region].color } as CSSProperties}>
-              <span>{regions[region].name}</span><strong>{regions[region].leads}</strong>
+              <span>{regions[region].name}<small>{regions[region].wall}</small></span><strong>{regions[region].leads}</strong>
             </button>
           ))}
         </div>
@@ -101,7 +101,7 @@ export function HeartLeadMap() {
         ) : <span>Region auswählen, um eine Farbzone einzublenden.</span>}
       </div>
       <p className="muted"><strong>aVR</strong> zeigt das Herz aus Richtung des rechten Arms und gehört nicht eindeutig zu einer einzelnen Wandregion.</p>
-      <p className="muted">Weiße Punkte mit der Maus berühren, um anatomische Namen anzuzeigen. Die Farbzonen sind eine vereinfachte EKG-Orientierung; die Übergangsbereiche besitzen keine scharfen anatomischen Grenzen.</p>
+      <p className="muted">Weiße Punkte mit der Maus berühren, um anatomische Namen anzuzeigen. Die inferiore Unterwand liegt überwiegend auf der Zwerchfellseite und ist in der Vorderansicht nur am unteren Rand angedeutet. EKG-Übergangsbereiche besitzen keine scharfen anatomischen Grenzen.</p>
       <p className="heart-image-credit">Bild: Patrick J. Lynch, medizinischer Illustrator; C. Carl Jaffe, MD · <a href="https://commons.wikimedia.org/wiki/File:Heart_anterior_normal_anatomy.jpg" target="_blank" rel="noreferrer">Wikimedia Commons</a> · CC BY 2.5.</p>
     </section>
   );

@@ -185,7 +185,8 @@ main { padding-bottom: 4rem; }
 .anatomical-heart img { display: block; width: 100%; max-height: 34rem; object-fit: contain; }
 .heart-territory-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
 .territory { opacity: 0; pointer-events: none; transition: opacity 140ms ease, filter 140ms ease; }
-.territory.active { opacity: 0.58; filter: drop-shadow(0 0 8px rgb(255 255 255 / 45%)); }
+.territory.active { opacity: 0.52; filter: drop-shadow(0 0 8px rgb(255 255 255 / 45%)); }
+.territory path { stroke: white; stroke-width: 5px; stroke-linejoin: round; }
 .territory text { fill: white; font-size: 32px; font-weight: 800; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: rgb(0 0 0 / 80%); stroke-width: 7px; stroke-linejoin: round; }
 .anatomy-point { cursor: help; outline: none; }
 .anatomy-point > circle { fill: white; stroke: #713e43; stroke-width: 7px; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 65%)); }
@@ -200,6 +201,8 @@ main { padding-bottom: 4rem; }
 .heart-map-swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; }
 .heart-region-buttons { display: grid; gap: 0.55rem; margin-bottom: 0.8rem; }
 .heart-region-buttons button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 1px solid var(--line); border-left: 0.45rem solid var(--region-color); border-radius: 0.55rem; padding: 0.65rem 0.75rem; background: white; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.heart-region-buttons button span { display: grid; gap: 0.1rem; }
+.heart-region-buttons button small { color: var(--muted); font-size: 0.75rem; }
 .heart-region-buttons button[aria-pressed="true"] { outline: 2px solid var(--region-color); background: color-mix(in srgb, var(--region-color) 12%, white); }
 .heart-image-credit { font-size: 0.75rem; }
 .heart-image-credit a { color: var(--accent); }
