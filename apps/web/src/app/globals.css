@@ -232,10 +232,14 @@ main { padding-bottom: 4rem; }
 .ecg-print-identity { display: flex; align-items: center; justify-content: space-between; gap: 4mm; padding: 2mm 3mm; border-bottom: 0.3mm solid #64748b; background: white; font-size: 10pt; }
 @media print {
   @page { size: landscape; margin: 8mm; }
-  body * { visibility: hidden !important; }
+  html, body { height: auto !important; overflow: visible !important; }
+  body * { display: none !important; }
+  body *:has(.ecg-print-sheet.print-target) { display: block !important; }
   .ecg-print-sheet.print-target, .ecg-print-sheet.print-target * { visibility: visible !important; }
-  .ecg-print-sheet.print-target { display: flex !important; position: fixed; inset: 0; flex-direction: column; padding: 0; background: white; }
-  .ecg-print-sheet.print-target img { display: block; flex: 1; width: 100%; min-height: 0; object-fit: contain; }
+  .ecg-print-sheet.print-target { display: flex !important; position: absolute; inset: 0; width: 100%; height: 100%; flex-direction: column; padding: 0; background: white; }
+  .ecg-print-sheet.print-target .ecg-print-identity { display: flex !important; }
+  .ecg-print-sheet.print-target .ecg-print-identity * { display: inline !important; }
+  .ecg-print-sheet.print-target img { display: block !important; flex: 1; width: 100%; min-height: 0; object-fit: contain; }
 }
 .dashboard:has(.fit-ecg-result) { padding-bottom: 0; }
 .scores { list-style: none; padding: 0; margin: 1rem 0 0; }
