@@ -32,7 +32,9 @@ const leadFormulas: Record<string, string> = {
   V6: "V6 = V6-Elektrode − WCT",
 };
 
-function LeadPlot({ lead, samples, sampleRate }: { lead: string; samples: number[]; sampleRate: number }) {
+function LeadPlot({ lead, samples, sampleRate, record }: {
+  lead: string; samples: number[]; sampleRate: number; record?: string;
+}) {
   const width = 1000;
   const pxPerMv = 40;
   const height = Math.max(240, Math.ceil((Math.max(...samples.map(Math.abs), 1.2) * pxPerMv + 24) * 2 / 40) * 40);
@@ -43,7 +45,12 @@ function LeadPlot({ lead, samples, sampleRate }: { lead: string; samples: number
 
   return (
     <figure className="single-lead-plot">
-      <figcaption>Ableitung {leadLabel(lead)} · vollständige 10 Sekunden</figcaption>
+      <figcaption className="single-lead-identity">
+        <span><strong>Patient:</strong> anonymisiert</span>
+        <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
+        <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
+      </figcaption>
+      <p className="single-lead-duration">Vollständige 10 Sekunden</p>
       <p className="lead-formula"><strong>{leadFormulas[lead]}</strong>
         {lead.startsWith("V") && " · WCT = (RA + LA + LL) / 3"}
       </p>
@@ -87,10 +94,12 @@ export function EcgViewer({ src, alt, leadDisplay, record }: EcgViewerProps) {
           ))}
         </div>
       )}
-      <div className="ecg-record-strip">
-        <span><strong>Patient:</strong> anonymisiert</span>
-        <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
-      </div>
+      {(selected === "ALL" || selected === "HEART") && (
+        <div className="ecg-record-strip">
+          <span><strong>Patient:</strong> anonymisiert</span>
+          <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
+        </div>
+      )}
       <div role="tabpanel">
         {selected === "HEART" ? (
           <HeartLeadMap />
@@ -99,7 +108,8 @@ export function EcgViewer({ src, alt, leadDisplay, record }: EcgViewerProps) {
             <img className="result-image" src={src} alt={alt} />
           </div>
         ) : (
-          <LeadPlot lead={selected} samples={leadDisplay.signals[selected]} sampleRate={leadDisplay.sampleRate} />
+          <LeadPlot lead={selected} samples={leadDisplay.signals[selected]}
+            sampleRate={leadDisplay.sampleRate} record={record} />
         )}
       </div>
       <dialog ref={dialog} className="ecg-fullscreen" onClick={(event) => {

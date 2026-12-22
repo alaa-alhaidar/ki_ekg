@@ -182,6 +182,9 @@ main { padding-bottom: 4rem; }
 .ecg-record-strip code { font-size: 1em; font-weight: 700; }
 .single-lead-plot { margin: 0; }
 .single-lead-plot figcaption { margin: 0.45rem 0; font-weight: 700; }
+.single-lead-identity { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; background: #f8faf9; }
+.single-lead-identity code { font-size: 1em; }
+.single-lead-duration { margin: 0.35rem 0; color: var(--muted); font-size: 0.85rem; }
 .lead-formula { margin: 0.35rem 0 0.55rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lead-formula strong { color: inherit; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
