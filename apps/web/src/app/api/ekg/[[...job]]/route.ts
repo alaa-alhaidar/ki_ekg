@@ -4,13 +4,13 @@ function error(detail: string, status: number) {
   return Response.json({ detail }, { status, headers });
 }
 
-async function forward(request: Request, path: string, json = false) {
+async function forward(request: Request, path: string, json = false, noBody = false) {
   const base = process.env.EKG_RELAY_URL;
   const token = process.env.EKG_RELAY_TOKEN;
   if (!base || !token) return error("Die Pi-Verbindung ist nicht eingerichtet.", 503);
   let body: ArrayBuffer | undefined;
   const type = request.headers.get("content-type") ?? "";
-  if (request.method === "POST") {
+  if (request.method === "POST" && !noBody) {
     if (json && !type.startsWith("application/json")) return error("Ungültige Frage.", 415);
     if (!json && !["image/png", "image/jpeg", "application/octet-stream"].includes(type)) return error("Bitte ein Bild oder ein WFDB-Dateipaar wählen.", 415);
     body = await request.arrayBuffer();
@@ -40,6 +40,9 @@ type Context = { params: Promise<{ job?: string[] }> };
 export async function POST(request: Request, { params }: Context) {
   const { job } = await params;
   if (!job?.length) return forward(request, "/jobs");
+  if (job.length === 2 && job[0] === "demo" && /^[12]$/.test(job[1])) {
+    return forward(request, `/jobs/demo/${job[1]}`, false, true);
+  }
   if (job.length === 2 && /^[a-f0-9]{32}$/.test(job[0]) && job[1] === "questions") {
     return forward(request, `/jobs/${job[0]}/questions`, true);
   }

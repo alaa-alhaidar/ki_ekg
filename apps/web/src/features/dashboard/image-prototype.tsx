@@ -89,11 +89,13 @@ export function ImagePrototype() {
   const [pair, setPair] = useState<{ header: File; samples: File; annotations?: File }>();
   const [result, setResult] = useState<DigitizationResult>();
   const [resultJobId, setResultJobId] = useState<string>();
+  const [demoCase, setDemoCase] = useState<1 | 2>();
   const [status, setStatus] = useState("Warte auf ein EKG-Bild.");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const originalUrl = useImageUrl(file);
-  const hasInput = Boolean(file || pair);
+  const hasInput = Boolean(file || pair || demoCase);
+  const isTwelveLead = Boolean(pair || demoCase);
   const measurement = result?.assessment;
   const rrSorted = [...(measurement?.rrMs ?? [])].sort((a, b) => a - b);
   const rrMiddle = Math.floor(rrSorted.length / 2);
@@ -140,6 +142,7 @@ export function ImagePrototype() {
     const valid = Boolean(image || raw);
     setFile(image);
     setPair(raw);
+    setDemoCase(undefined);
     setResult(undefined);
     setResultJobId(undefined);
     setFailed(!valid);
@@ -191,8 +194,35 @@ export function ImagePrototype() {
     }
   }
 
+  async function runDemo(caseNumber: 1 | 2) {
+    if (busy) return;
+    setFile(undefined);
+    setPair(undefined);
+    setDemoCase(caseNumber);
+    setResult(undefined);
+    setResultJobId(undefined);
+    setFailed(false);
+    setBusy(true);
+    setStatus(`Demo Fall ${caseNumber} wird vom Pi geladen …`);
+    try {
+      const response = await fetch(remote ? `/api/ekg/demo/${caseNumber}` : `/api/digitize/demo/${caseNumber}`, {
+        method: "POST",
+      });
+      const submitted = await readResponse(response);
+      const data: DigitizationResult = remote ? await pollJob(submitted.id) : submitted;
+      setResult(data);
+      setResultJobId(remote ? submitted.id : undefined);
+      setStatus(assessmentStatus[data.assessment.status]);
+    } catch (error) {
+      setFailed(true);
+      setStatus(error instanceof Error ? error.message : "Der Demofall konnte nicht geladen werden.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className={pair && result && !isMitBih ? "workspace fit-ecg-result" : "workspace"}>
+    <div className={isTwelveLead && result && !isMitBih ? "workspace fit-ecg-result" : "workspace"}>
       {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
           <div className="measurement-summary">
@@ -207,7 +237,7 @@ export function ImagePrototype() {
             </dl>
           )}
           <p>RR-Abstände: {measurement.rrMs?.join(", ")} ms</p>
-          {pair && !isMitBih && (
+          {isTwelveLead && !isMitBih && (
             <dl className="model-classes" aria-label="Algorithmische Intervallschätzungen aus Einzelschlägen">
               {intervalLabels.map(([label, key]) => {
                 const ms = measurement[key];
@@ -229,7 +259,7 @@ export function ImagePrototype() {
               })}
             </svg>
           )}
-          <p className="muted">{pair
+          <p className="muted">{isTwelveLead
             ? isMitBih
               ? `MIT-BIH-Aufnahme ${measurement.record} · ausgewertet werden die ersten 10 Sekunden`
               : measurement.delineationComparison
@@ -303,6 +333,11 @@ export function ImagePrototype() {
             )}
             {busy ? "Verarbeitung läuft" : pair ? "Kurven zeichnen und messen" : "Digitalisieren und messen"}
           </button>
+          <div className="demo-actions" aria-label="Beispieldaten vom Raspberry Pi">
+            <span>Ohne Upload testen:</span>
+            <button type="button" onClick={() => runDemo(1)} disabled={busy}>Demo Fall 1</button>
+            <button type="button" onClick={() => runDemo(2)} disabled={busy}>Demo Fall 2</button>
+          </div>
           <p className={stepFailed ? "notice notice-error" : "visually-hidden"} role="status">{status}</p>
         </section>
         {originalUrl && (
@@ -318,9 +353,9 @@ export function ImagePrototype() {
       )}
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
-          <h2 id="result-heading">{isMitBih ? "MIT-BIH-Rhythmusstreifen" : pair ? "12-Kanal-EKG aus Rohdaten" : "Rekonstruierte Kurven"}</h2>
+          <h2 id="result-heading">{isMitBih ? "MIT-BIH-Rhythmusstreifen" : isTwelveLead ? `${demoCase ? `Demo Fall ${demoCase} · ` : ""}12-Kanal-EKG aus Rohdaten` : "Rekonstruierte Kurven"}</h2>
           {!hasResult && <p className="notice" role="status">{status}</p>}
-          {pair && !isMitBih ? (
+          {isTwelveLead && !isMitBih ? (
             <EcgViewer src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
               alt="12-Kanal-EKG in klinischer Anordnung auf rotem Millimeterraster"
               leadDisplay={result.leadDisplay} />

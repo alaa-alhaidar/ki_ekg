@@ -14,6 +14,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 from app.services.rhythm import measure_record
 from app.services.raw_ecg import RAW_ECG_TYPE, analyze_raw
+from app.services.demo_cases import demo_payload
 
 router = APIRouter()
 model_lock = Lock()
@@ -85,3 +86,9 @@ async def digitize(request: Request, response: Response) -> dict:
         body.extend(chunk)
     response.headers["Cache-Control"] = "no-store"
     return await run_in_threadpool(analyze_raw if content_type == RAW_ECG_TYPE else reconstruct, bytes(body))
+
+
+@router.post("/digitize/demo/{case}")
+async def digitize_demo(case: int, response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return await run_in_threadpool(analyze_raw, demo_payload(case))

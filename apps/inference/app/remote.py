@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse
 from app.api.routes.digitize import reconstruct
 from app.services.ecg_chat import MODEL, ask_ecg_model
 from app.services.raw_ecg import RAW_ECG_TYPE, analyze_raw
+from app.services.demo_cases import demo_payload
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 jobs: dict[str, dict] = {}
@@ -98,6 +99,18 @@ async def submit(request: Request) -> dict:
     job_id = uuid4().hex
     jobs[job_id] = {"state": "processing"}
     task = asyncio.create_task(process(job_id, bytes(body), content_type == RAW_ECG_TYPE))
+    workers.add(task)
+    task.add_done_callback(workers.discard)
+    return {"id": job_id}
+
+
+@app.post("/jobs/demo/{case}", status_code=202)
+async def submit_demo(case: int) -> dict:
+    payload = demo_payload(case)
+    reserve_job_slot()
+    job_id = uuid4().hex
+    jobs[job_id] = {"state": "processing"}
+    task = asyncio.create_task(process(job_id, payload, True))
     workers.add(task)
     task.add_done_callback(workers.discard)
     return {"id": job_id}
