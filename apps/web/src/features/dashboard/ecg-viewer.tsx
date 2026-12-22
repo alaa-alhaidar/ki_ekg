@@ -74,9 +74,9 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
         <rect x="0" y="0" width={width} height={signalHeight}
           fill={`url(#grid-${lead})`} />
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-        <path className="ecg-calibration" d={`M5 ${middle} H12 V${middle - pxPerMv} H32 V${middle} H42`} />
-        <text className="ecg-calibration-label" x="23" y={middle - pxPerMv - 8}>1 mV</text>
-        <text className="ecg-calibration-time" x="22" y={middle + 17}>200 ms</text>
+        <path className="ecg-calibration" d={`M0 ${middle} H20 V${middle - pxPerMv} H40 V${middle} H55`} />
+        <text className="ecg-calibration-label" x="30" y={middle - pxPerMv - 8}>1 mV</text>
+        <text className="ecg-calibration-time" x="30" y={middle + 17}>200 ms</text>
         <text className="ecg-standard-legend" x={width - 10} y={height - 10}>25 mm/s · 10 mm/mV</text>
         </svg>
       </div>
