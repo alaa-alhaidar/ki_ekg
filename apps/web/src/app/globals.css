@@ -193,7 +193,7 @@ main { padding-bottom: 4rem; }
 .anatomy-tooltip { opacity: 0; pointer-events: none; transition: opacity 100ms ease; }
 .anatomy-point:hover .anatomy-tooltip, .anatomy-point:focus .anatomy-tooltip { opacity: 1; }
 .anatomy-tooltip rect { fill: rgb(20 27 25 / 94%); stroke: white; stroke-width: 2px; }
-.anatomy-tooltip text { fill: white; font-size: 25px; font-weight: 700; text-anchor: middle; }
+.anatomy-tooltip text { fill: white; font-size: 36px; font-weight: 800; text-anchor: middle; }
 .anatomical-heart figcaption { margin-top: 0.45rem; color: #eee; font-size: 0.8rem; text-align: center; }
 .heart-map-selection { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin: 0.4rem 0 0.8rem; font-size: 1.05rem; }
 .heart-map-swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; }

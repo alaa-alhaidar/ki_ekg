@@ -62,14 +62,14 @@ export function HeartLeadMap() {
                 <text x="720" y="1175">Inferior · II, III, aVF</text>
               </g>
               {anatomyPoints.map(({ name, x, y }) => {
-                const width = Math.max(100, name.length * 17);
+                const width = Math.max(150, name.length * 25);
                 return (
                   <g className="anatomy-point" key={name} transform={`translate(${x} ${y})`}
                     tabIndex={0} role="img" aria-label={name}>
-                    <circle r="15" />
-                    <g className="anatomy-tooltip" transform="translate(0 -35)">
-                      <rect x={-width / 2} y="-35" width={width} height="40" rx="8" />
-                      <text y="-8">{name}</text>
+                    <circle r="19" />
+                    <g className="anatomy-tooltip" transform="translate(0 -46)">
+                      <rect x={-width / 2} y="-45" width={width} height="56" rx="10" />
+                      <text y="-9">{name}</text>
                     </g>
                   </g>
                 );
