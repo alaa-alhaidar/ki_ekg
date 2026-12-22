@@ -358,8 +358,7 @@ export function ImagePrototype() {
       </>
       )}
       {result && (
-        <section className="panel result-panel" aria-labelledby="result-heading">
-          <h2 id="result-heading">{isMitBih ? "MIT-BIH-Rhythmusstreifen" : isTwelveLead ? `${demoCase ? `Demo Fall ${demoCase} · ` : ""}12-Kanal-EKG aus Rohdaten` : "Rekonstruierte Kurven"}</h2>
+        <section className="panel result-panel" aria-label="EKG-Ergebnis">
           {!hasResult && <p className="notice" role="status">{status}</p>}
           {isTwelveLead && !isMitBih ? (
             <EcgViewer src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
