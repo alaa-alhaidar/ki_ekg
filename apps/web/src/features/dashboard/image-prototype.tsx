@@ -223,6 +223,12 @@ export function ImagePrototype() {
 
   return (
     <div className={isTwelveLead && result && !isMitBih ? "workspace fit-ecg-result" : "workspace"}>
+      {measurement?.sourceFormat && (
+        <p className="record-identity record-identity-top">
+          <span><strong>Datensatz:</strong> {measurement.sourceFormat}</span>
+          {measurement.record && <span><strong>Aufnahme:</strong> <code>{measurement.record}</code></span>}
+        </p>
+      )}
       {hasResult && measurement && (
         <header className="panel assessment-header" aria-labelledby="scores-heading">
           <div className="measurement-summary">
@@ -354,12 +360,6 @@ export function ImagePrototype() {
       {result && (
         <section className="panel result-panel" aria-labelledby="result-heading">
           <h2 id="result-heading">{isMitBih ? "MIT-BIH-Rhythmusstreifen" : isTwelveLead ? `${demoCase ? `Demo Fall ${demoCase} · ` : ""}12-Kanal-EKG aus Rohdaten` : "Rekonstruierte Kurven"}</h2>
-          {measurement?.sourceFormat && (
-            <p className="record-identity">
-              <span><strong>Datensatz:</strong> {measurement.sourceFormat}</span>
-              {measurement.record && <span><strong>Aufnahme:</strong> <code>{measurement.record}</code></span>}
-            </p>
-          )}
           {!hasResult && <p className="notice" role="status">{status}</p>}
           {isTwelveLead && !isMitBih ? (
             <EcgViewer src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}

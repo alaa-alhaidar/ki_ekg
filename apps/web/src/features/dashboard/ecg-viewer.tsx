@@ -106,6 +106,9 @@ export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
         </div>
         <img src={src} alt={alt} />
       </dialog>
+      <div className="ecg-print-sheet" aria-hidden="true">
+        <img src={src} alt="" />
+      </div>
     </div>
   );
 }
