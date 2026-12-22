@@ -50,18 +50,19 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
 
   return (
     <figure className="single-lead-plot">
-      <figcaption className="single-lead-identity">
-        <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
-        <span><strong>Patient:</strong> anonymisiert</span>
-        <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
-        <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
-      </figcaption>
       <p className="single-lead-duration">Vollständige 10 Sekunden</p>
       <p className="lead-formula"><strong>{leadFormulas[lead]}</strong>
         {lead.startsWith("V") && " · WCT = (RA + LA + LL) / 3"}
       </p>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img"
-        aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
+      <div className="single-lead-chart">
+        <figcaption className="single-lead-identity">
+          <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
+          <span><strong>Patient:</strong> anonymisiert</span>
+          <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
+          <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
+        </figcaption>
+        <svg viewBox={`0 0 ${width} ${height}`} role="img"
+          aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
         <defs>
           <pattern id={`small-grid-${lead}`} width="4" height="4" patternUnits="userSpaceOnUse">
             <path d="M 4 0 L 0 0 0 4" fill="none" stroke="#efb4b8" strokeWidth="0.5" />
@@ -77,7 +78,8 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
         <path className="ecg-calibration" d={`M5 ${middle} H12 V${middle - pxPerMv} H32 V${middle} H42`} />
         <text className="ecg-calibration-label" x="23" y={middle - pxPerMv - 8}>1 mV</text>
         <text className="ecg-standard-legend" x={width - 8} y={height - 8}>25 mm/s · 10 mm/mV</text>
-      </svg>
+        </svg>
+      </div>
     </figure>
   );
 }
@@ -108,12 +110,12 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
           <HeartLeadMap />
         ) : selected === "ALL" || !leadDisplay?.signals[selected] ? (
           <div className="ecg-paper-view">
+            <img className="result-image" src={src} alt={alt} />
             <div className="ecg-paper-identity">
               <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
               <span><strong>Patient:</strong> anonymisiert</span>
               <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
             </div>
-            <img className="result-image" src={src} alt={alt} />
           </div>
         ) : (
           <LeadPlot lead={selected} samples={leadDisplay.signals[selected]}
