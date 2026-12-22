@@ -197,6 +197,7 @@ main { padding-bottom: 4rem; }
 .lead-tool-status { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; min-height: 1.7rem; margin-bottom: 0.35rem; color: #334155; font-variant-numeric: tabular-nums; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; background: #fffafa; }
 .interactive-lead-svg { cursor: crosshair; }
+.interactive-lead-svg.is-zoomed { height: clamp(16rem, 48vh, 28rem); object-fit: contain; }
 .ecg-selection { fill: rgb(15 118 110 / 14%); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .ecg-measure-marker line { stroke: #075985; stroke-width: 1.5px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 .ecg-measure-marker circle { fill: white; stroke: #075985; stroke-width: 2px; vector-effect: non-scaling-stroke; }

@@ -110,7 +110,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
           <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
         </figcaption>
         <svg viewBox={`${visibleLeft} ${visibleTop} ${visibleWidth} ${visibleHeight}`} role="img" onClick={choosePoint}
-          className="interactive-lead-svg"
+          className={`interactive-lead-svg${zoomRange ? " is-zoomed" : ""}`}
           aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
         <defs>
           <pattern id={`small-grid-${lead}`} width="4" height="4" patternUnits="userSpaceOnUse">
