@@ -233,10 +233,9 @@ main { padding-bottom: 4rem; }
 @media print {
   @page { size: landscape; margin: 8mm; }
   body * { visibility: hidden !important; }
-  .ecg-print-sheet, .ecg-print-sheet * { visibility: visible !important; }
-  .ecg-print-sheet { display: flex !important; position: fixed; inset: 0; flex-direction: column; background: white; }
-  .ecg-print-sheet { padding: 0; }
-  .ecg-print-sheet img { display: block; flex: 1; width: 100%; min-height: 0; object-fit: contain; }
+  .ecg-print-sheet.print-target, .ecg-print-sheet.print-target * { visibility: visible !important; }
+  .ecg-print-sheet.print-target { display: flex !important; position: fixed; inset: 0; flex-direction: column; padding: 0; background: white; }
+  .ecg-print-sheet.print-target img { display: block; flex: 1; width: 100%; min-height: 0; object-fit: contain; }
 }
 .dashboard:has(.fit-ecg-result) { padding-bottom: 0; }
 .scores { list-style: none; padding: 0; margin: 1rem 0 0; }

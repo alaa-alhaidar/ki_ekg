@@ -87,13 +87,22 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
 export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState("ALL");
+  const [printTarget, setPrintTarget] = useState(false);
   const availableLeads = leads.filter((lead) => leadDisplay?.signals[lead]?.length);
+
+  const printEcg = () => {
+    setPrintTarget(true);
+    requestAnimationFrame(() => {
+      window.print();
+      setPrintTarget(false);
+    });
+  };
 
   return (
     <div className="ecg-viewer">
       <div className="ecg-viewer-toolbar" aria-label="Darstellung des 12-Kanal-EKGs">
         <div className="ecg-viewer-actions">
-          <button type="button" onClick={() => window.print()}>Drucken</button>
+          <button type="button" onClick={printEcg}>Drucken</button>
           <button type="button" onClick={() => dialog.current?.showModal()}>Vollbild</button>
         </div>
       </div>
@@ -131,7 +140,7 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
         </div>
         <img src={src} alt={alt} />
       </dialog>
-      <div className="ecg-print-sheet" aria-hidden="true">
+      <div className={`ecg-print-sheet${printTarget ? " print-target" : ""}`} aria-hidden="true">
         <div className="ecg-print-identity">
           <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
           <span><strong>Patient:</strong> anonymisiert</span>
