@@ -100,20 +100,22 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
 
   return (
     <div className="ecg-viewer">
-      <div className="ecg-viewer-toolbar" aria-label="Darstellung des 12-Kanal-EKGs">
-        <div className="ecg-viewer-actions">
-          <button type="button" onClick={printEcg}>Drucken</button>
-          <button type="button" onClick={() => dialog.current?.showModal()}>Vollbild</button>
+      <div className="ecg-controls-row">
+        <div className="ecg-viewer-toolbar" aria-label="Darstellung des 12-Kanal-EKGs">
+          <div className="ecg-viewer-actions">
+            <button type="button" onClick={printEcg}>Drucken</button>
+            <button type="button" onClick={() => dialog.current?.showModal()}>Vollbild</button>
+          </div>
         </div>
+        {availableLeads.length > 0 && (
+          <div className="lead-tabs" role="tablist" aria-label="EKG-Ableitung auswählen">
+            {["ALL", "HEART", ...availableLeads].map((lead) => (
+              <button type="button" role="tab" key={lead} aria-selected={selected === lead}
+                onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : lead === "HEART" ? "Herzregionen" : leadLabel(lead)}</button>
+            ))}
+          </div>
+        )}
       </div>
-      {availableLeads.length > 0 && (
-        <div className="lead-tabs" role="tablist" aria-label="EKG-Ableitung auswählen">
-          {["ALL", "HEART", ...availableLeads].map((lead) => (
-            <button type="button" role="tab" key={lead} aria-selected={selected === lead}
-              onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : lead === "HEART" ? "Herzregionen" : leadLabel(lead)}</button>
-          ))}
-        </div>
-      )}
       <div role="tabpanel">
         {selected === "HEART" ? (
           <HeartLeadMap />

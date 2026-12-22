@@ -170,15 +170,16 @@ main { padding-bottom: 4rem; }
   margin: 0 auto;
 }
 .ecg-viewer { min-width: 0; margin-top: 0.4rem; }
-.ecg-viewer-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.35rem; }
+.ecg-controls-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.45rem; overflow-x: auto; padding: 0.2rem 0 0.55rem; scrollbar-width: thin; }
+.ecg-viewer-toolbar { display: flex; flex: 0 0 auto; align-items: center; }
 .ecg-viewer-actions { display: flex; align-items: center; gap: 0.35rem; }
-.ecg-viewer-actions button, .ecg-fullscreen button { min-height: 2rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.3rem 0.65rem; background: white; color: inherit; font: inherit; cursor: pointer; }
+.ecg-viewer-actions button, .ecg-fullscreen button { min-height: 2rem; border: 2px solid var(--accent); border-radius: 0.4rem; padding: 0.3rem 0.65rem; background: white; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
 .ecg-paper-view { position: relative; border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
 .ecg-paper-identity, .single-lead-identity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1.2rem; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); background: white; font-size: clamp(0.72rem, 1.2vw, 0.9rem); }
 .ecg-paper-identity code { font-size: 1em; font-weight: 700; }
 .ecg-paper-view .result-image { display: block; width: 100%; height: auto; margin: 0; }
-.lead-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0; }
-.lead-tabs button { min-width: 2.8rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.35rem 0.6rem; background: white; color: inherit; font: inherit; cursor: pointer; }
+.lead-tabs { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 0.3rem; margin: 0; }
+.lead-tabs button { min-width: 2.8rem; border: 2px solid color-mix(in srgb, var(--accent) 65%, white); border-radius: 0.4rem; padding: 0.35rem 0.6rem; background: white; color: inherit; font: inherit; cursor: pointer; }
 .lead-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: white; }
 .ecg-record-strip { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 0.5rem 0; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; background: #f8faf9; }
 .ecg-record-strip code { font-size: 1em; font-weight: 700; }
