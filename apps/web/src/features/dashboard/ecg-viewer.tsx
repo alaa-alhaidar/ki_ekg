@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { HeartLeadMap } from "./heart-lead-map";
 
 export type LeadDisplay = {
   sampleRate: number;
@@ -79,14 +80,16 @@ export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
       <p className="ecg-lead-order">I · aVR · V1 · V4 / II · aVL · V2 · V5 / III · aVF · V3 · V6 · Rhythmus II</p>
       {availableLeads.length > 0 && (
         <div className="lead-tabs" role="tablist" aria-label="EKG-Ableitung auswählen">
-          {["ALL", ...availableLeads].map((lead) => (
+          {["ALL", "HEART", ...availableLeads].map((lead) => (
             <button type="button" role="tab" key={lead} aria-selected={selected === lead}
-              onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : leadLabel(lead)}</button>
+              onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : lead === "HEART" ? "Herzregionen" : leadLabel(lead)}</button>
           ))}
         </div>
       )}
       <div role="tabpanel">
-        {selected === "ALL" || !leadDisplay?.signals[selected] ? (
+        {selected === "HEART" ? (
+          <HeartLeadMap />
+        ) : selected === "ALL" || !leadDisplay?.signals[selected] ? (
           <div className="ecg-paper-view">
             <img className="result-image" src={src} alt={alt} />
           </div>

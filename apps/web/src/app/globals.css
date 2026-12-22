@@ -177,6 +177,18 @@ main { padding-bottom: 4rem; }
 .lead-formula { margin: 0.35rem 0 0.55rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lead-formula strong { color: inherit; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
+.heart-lead-map { padding: clamp(0.75rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: 0.55rem; background: #fbfcfb; }
+.heart-lead-map h3, .heart-lead-map p { margin: 0.25rem 0 0.6rem; }
+.heart-lead-map > svg { display: block; width: min(100%, 42rem); height: auto; margin: 0 auto; }
+.heart-outline { fill: #f3dedc; stroke: #713e43; stroke-width: 5; }
+.heart-region { cursor: pointer; opacity: 0.72; outline: none; transition: opacity 120ms ease, filter 120ms ease; }
+.heart-region:hover, .heart-region:focus, .heart-region.active { opacity: 1; filter: drop-shadow(0 0 6px rgb(69 44 47 / 35%)); }
+.heart-region text { fill: white; font-size: 17px; font-weight: 700; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: rgb(25 25 25 / 40%); stroke-width: 2px; }
+.heart-map-selection { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin: 0.4rem 0 0.8rem; font-size: 1.05rem; }
+.heart-map-swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; }
+.heart-region-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-bottom: 0.8rem; }
+.heart-region-buttons button { border: 1px solid var(--line); border-radius: 999px; padding: 0.4rem 0.7rem; background: white; color: inherit; font: inherit; cursor: pointer; }
+.heart-region-buttons button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: white; }
 .ecg-fullscreen { width: 96vw; max-width: none; height: 94dvh; max-height: none; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.7rem; background: white; }
 .ecg-fullscreen::backdrop { background: rgb(0 0 0 / 65%); }
 .ecg-fullscreen-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
