@@ -76,6 +76,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         <path className="ecg-calibration" d={`M5 ${middle} H12 V${middle - pxPerMv} H32 V${middle} H42`} />
         <text className="ecg-calibration-label" x="23" y={middle - pxPerMv - 8}>1 mV</text>
+        <text className="ecg-calibration-time" x="22" y={middle + 17}>200 ms</text>
         <text className="ecg-standard-legend" x={width - 10} y={height - 10}>25 mm/s · 10 mm/mV</text>
         </svg>
       </div>
@@ -109,12 +110,12 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
           <HeartLeadMap />
         ) : selected === "ALL" || !leadDisplay?.signals[selected] ? (
           <div className="ecg-paper-view">
-            <img className="result-image" src={src} alt={alt} />
             <div className="ecg-paper-identity">
               <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
               <span><strong>Patient:</strong> anonymisiert</span>
               <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
             </div>
+            <img className="result-image" src={src} alt={alt} />
           </div>
         ) : (
           <LeadPlot lead={selected} samples={leadDisplay.signals[selected]}

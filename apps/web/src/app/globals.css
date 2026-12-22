@@ -192,6 +192,7 @@ main { padding-bottom: 4rem; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; background: #fffafa; }
 .ecg-calibration { fill: none; stroke: #191919; stroke-width: 1.5px; }
 .ecg-calibration-label { fill: #334155; font-size: 13px; text-anchor: middle; }
+.ecg-calibration-time { fill: #334155; font-size: 11px; font-weight: 700; text-anchor: middle; }
 .ecg-standard-legend { fill: #334155; font-size: 14px; font-weight: 700; text-anchor: end; paint-order: stroke; stroke: rgb(255 255 255 / 90%); stroke-width: 4px; stroke-linejoin: round; }
 .heart-lead-map { padding: clamp(0.75rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: 0.55rem; background: #fbfcfb; }
 .heart-lead-map h3, .heart-lead-map p { margin: 0.25rem 0 0.6rem; }

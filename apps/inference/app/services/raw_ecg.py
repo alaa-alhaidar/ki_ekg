@@ -201,8 +201,11 @@ def analyze_raw(payload: bytes) -> dict:
         )
     axis.plot([-13, -10, -10, -5, -5, 0], [0, 0, 10, 10, 0, 0], color="#191919", linewidth=0.9)
     axis.text(-10, 12, "1 mV", fontsize=7)
-    axis.set(xlim=(x_min, x_max), ylim=(y_min, y_max),
-             xlabel="25 mm/s   ·   10 mm/mV   ·   1 Kästchen = 40 ms × 0,1 mV")
+    axis.text(-7.5, -3, "200 ms", fontsize=6, weight="bold", ha="center")
+    axis.text(x_max - 2, y_min + 1.5,
+              "25 mm/s  ·  10 mm/mV  ·  1 Kästchen = 40 ms × 0,1 mV",
+              fontsize=7, weight="bold", ha="right", va="bottom")
+    axis.set(xlim=(x_min, x_max), ylim=(y_min, y_max))
     axis.set_aspect("equal", adjustable="box")
     for scale_axis in (axis.xaxis, axis.yaxis):
         scale_axis.set_major_locator(MultipleLocator(5))
