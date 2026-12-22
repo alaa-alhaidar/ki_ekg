@@ -13,6 +13,7 @@ type EcgViewerProps = {
   alt: string;
   leadDisplay?: LeadDisplay;
   record?: string;
+  dataset?: string;
 };
 
 const leads = ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"];
@@ -32,8 +33,8 @@ const leadFormulas: Record<string, string> = {
   V6: "V6 = V6-Elektrode − WCT",
 };
 
-function LeadPlot({ lead, samples, sampleRate, record }: {
-  lead: string; samples: number[]; sampleRate: number; record?: string;
+function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
+  lead: string; samples: number[]; sampleRate: number; record?: string; dataset?: string;
 }) {
   const plotWidth = 1000;
   const plotLeft = 58;
@@ -53,6 +54,7 @@ function LeadPlot({ lead, samples, sampleRate, record }: {
   return (
     <figure className="single-lead-plot">
       <figcaption className="single-lead-identity">
+        <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
         <span><strong>Patient:</strong> anonymisiert</span>
         <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
         <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
@@ -90,7 +92,7 @@ function LeadPlot({ lead, samples, sampleRate, record }: {
   );
 }
 
-export function EcgViewer({ src, alt, leadDisplay, record }: EcgViewerProps) {
+export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState("ALL");
   const availableLeads = leads.filter((lead) => leadDisplay?.signals[lead]?.length);
@@ -111,22 +113,21 @@ export function EcgViewer({ src, alt, leadDisplay, record }: EcgViewerProps) {
           ))}
         </div>
       )}
-      {(selected === "ALL" || selected === "HEART") && (
-        <div className="ecg-record-strip">
-          <span><strong>Patient:</strong> anonymisiert</span>
-          <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
-        </div>
-      )}
       <div role="tabpanel">
         {selected === "HEART" ? (
           <HeartLeadMap />
         ) : selected === "ALL" || !leadDisplay?.signals[selected] ? (
           <div className="ecg-paper-view">
+            <div className="ecg-paper-identity">
+              <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
+              <span><strong>Patient:</strong> anonymisiert</span>
+              <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
+            </div>
             <img className="result-image" src={src} alt={alt} />
           </div>
         ) : (
           <LeadPlot lead={selected} samples={leadDisplay.signals[selected]}
-            sampleRate={leadDisplay.sampleRate} record={record} />
+            sampleRate={leadDisplay.sampleRate} record={record} dataset={dataset} />
         )}
       </div>
       <dialog ref={dialog} className="ecg-fullscreen" onClick={(event) => {
@@ -140,6 +141,7 @@ export function EcgViewer({ src, alt, leadDisplay, record }: EcgViewerProps) {
       </dialog>
       <div className="ecg-print-sheet" aria-hidden="true">
         <div className="ecg-print-identity">
+          <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
           <span><strong>Patient:</strong> anonymisiert</span>
           <span><strong>Aufnahme:</strong> {record ?? "nicht angegeben"}</span>
         </div>
