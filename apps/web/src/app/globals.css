@@ -166,7 +166,6 @@ main { padding-bottom: 4rem; }
 .ecg-viewer-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.35rem; }
 .ecg-viewer-actions { display: flex; align-items: center; gap: 0.35rem; }
 .ecg-viewer-actions button, .ecg-fullscreen button { min-height: 2rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.3rem 0.65rem; background: white; color: inherit; font: inherit; cursor: pointer; }
-.ecg-lead-order { margin: 0.25rem 0; color: var(--muted); font-size: 0.8rem; }
 .ecg-paper-view { border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
 .ecg-paper-view .result-image { display: block; width: 100%; height: auto; margin: 0; }
 .lead-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0; }

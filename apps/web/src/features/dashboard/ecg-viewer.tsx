@@ -77,7 +77,6 @@ export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
           <button type="button" onClick={() => dialog.current?.showModal()}>Vollbild</button>
         </div>
       </div>
-      <p className="ecg-lead-order">I · aVR · V1 · V4 / II · aVL · V2 · V5 / III · aVF · V3 · V6 · Rhythmus II</p>
       {availableLeads.length > 0 && (
         <div className="lead-tabs" role="tablist" aria-label="EKG-Ableitung auswählen">
           {["ALL", "HEART", ...availableLeads].map((lead) => (
