@@ -11,6 +11,20 @@ const regions = {
 
 type Region = keyof typeof regions;
 
+const anatomyPoints = [
+  { name: "Obere Hohlvene", x: 445, y: 250 },
+  { name: "Aorta", x: 720, y: 250 },
+  { name: "Lungenarterienstamm", x: 676, y: 500 },
+  { name: "Rechter Vorhof", x: 430, y: 650 },
+  { name: "Linker Vorhof", x: 900, y: 570 },
+  { name: "Trikuspidalklappe", x: 555, y: 755 },
+  { name: "Mitralklappe", x: 805, y: 705 },
+  { name: "Rechte Herzkammer", x: 565, y: 930 },
+  { name: "Linke Herzkammer", x: 835, y: 925 },
+  { name: "Kammerscheidewand", x: 700, y: 950 },
+  { name: "Herzspitze", x: 805, y: 1170 },
+];
+
 export function HeartLeadMap() {
   const [selected, setSelected] = useState<Region>("anterior");
   const active = regions[selected];
@@ -47,6 +61,19 @@ export function HeartLeadMap() {
                 <path style={{ fill: regions.inferior.color }} d="M445 1030 C590 1110 770 1165 945 1050 L1015 1125 C880 1240 650 1260 475 1165 Z" />
                 <text x="720" y="1175">Inferior · II, III, aVF</text>
               </g>
+              {anatomyPoints.map(({ name, x, y }) => {
+                const width = Math.max(100, name.length * 17);
+                return (
+                  <g className="anatomy-point" key={name} transform={`translate(${x} ${y})`}
+                    tabIndex={0} role="img" aria-label={name}>
+                    <circle r="15" />
+                    <g className="anatomy-tooltip" transform="translate(0 -35)">
+                      <rect x={-width / 2} y="-35" width={width} height="40" rx="8" />
+                      <text y="-8">{name}</text>
+                    </g>
+                  </g>
+                );
+              })}
             </svg>
           </div>
           <figcaption>Vorderansicht, zur Darstellung der inneren Strukturen teilweise eröffnet.</figcaption>
@@ -66,7 +93,7 @@ export function HeartLeadMap() {
         <strong>{active.name}:</strong> {active.leads}
       </div>
       <p className="muted"><strong>aVR</strong> zeigt das Herz aus Richtung des rechten Arms und gehört nicht eindeutig zu einer einzelnen Wandregion.</p>
-      <p className="muted">Die Farbzonen sind eine vereinfachte EKG-Orientierung; die Versorgungs- und Übergangsbereiche besitzen keine scharfen anatomischen Grenzen.</p>
+      <p className="muted">Weiße Punkte mit der Maus berühren, um anatomische Namen anzuzeigen. Die Farbzonen sind eine vereinfachte EKG-Orientierung; die Übergangsbereiche besitzen keine scharfen anatomischen Grenzen.</p>
       <p className="heart-image-credit">Bild: Patrick J. Lynch, medizinischer Illustrator; C. Carl Jaffe, MD · <a href="https://commons.wikimedia.org/wiki/File:Heart_anterior_normal_anatomy.jpg" target="_blank" rel="noreferrer">Wikimedia Commons</a> · CC BY 2.5.</p>
     </section>
   );
