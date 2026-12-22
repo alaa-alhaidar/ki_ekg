@@ -178,6 +178,8 @@ main { padding-bottom: 4rem; }
 .lead-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0; }
 .lead-tabs button { min-width: 2.8rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.35rem 0.6rem; background: white; color: inherit; font: inherit; cursor: pointer; }
 .lead-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: white; }
+.ecg-record-strip { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 0.5rem 0; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; background: #f8faf9; }
+.ecg-record-strip code { font-size: 1em; font-weight: 700; }
 .single-lead-plot { margin: 0; }
 .single-lead-plot figcaption { margin: 0.45rem 0; font-weight: 700; }
 .lead-formula { margin: 0.35rem 0 0.55rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -218,12 +220,14 @@ main { padding-bottom: 4rem; }
 .ecg-fullscreen-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
 .ecg-fullscreen img { display: block; width: 100%; height: calc(94dvh - 4.5rem); object-fit: contain; }
 .ecg-print-sheet { display: none; }
+.ecg-print-identity { display: flex; justify-content: space-between; gap: 1rem; padding: 0 0 4mm; font-size: 12pt; }
 @media print {
   @page { size: landscape; margin: 8mm; }
   body * { visibility: hidden !important; }
   .ecg-print-sheet, .ecg-print-sheet * { visibility: visible !important; }
   .ecg-print-sheet { display: block !important; position: fixed; inset: 0; background: white; }
-  .ecg-print-sheet img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .ecg-print-sheet { padding: 0; }
+  .ecg-print-sheet img { display: block; width: 100%; height: calc(100% - 8mm); object-fit: contain; }
 }
 .dashboard:has(.fit-ecg-result) { padding-bottom: 0; }
 .scores { list-style: none; padding: 0; margin: 1rem 0 0; }

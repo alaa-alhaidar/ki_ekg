@@ -12,6 +12,7 @@ type EcgViewerProps = {
   src: string;
   alt: string;
   leadDisplay?: LeadDisplay;
+  record?: string;
 };
 
 const leads = ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"];
@@ -64,7 +65,7 @@ function LeadPlot({ lead, samples, sampleRate }: { lead: string; samples: number
   );
 }
 
-export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
+export function EcgViewer({ src, alt, leadDisplay, record }: EcgViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState("ALL");
   const availableLeads = leads.filter((lead) => leadDisplay?.signals[lead]?.length);
@@ -86,6 +87,10 @@ export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
           ))}
         </div>
       )}
+      <div className="ecg-record-strip">
+        <span><strong>Patient:</strong> anonymisiert</span>
+        <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
+      </div>
       <div role="tabpanel">
         {selected === "HEART" ? (
           <HeartLeadMap />
@@ -107,6 +112,10 @@ export function EcgViewer({ src, alt, leadDisplay }: EcgViewerProps) {
         <img src={src} alt={alt} />
       </dialog>
       <div className="ecg-print-sheet" aria-hidden="true">
+        <div className="ecg-print-identity">
+          <span><strong>Patient:</strong> anonymisiert</span>
+          <span><strong>Aufnahme:</strong> {record ?? "nicht angegeben"}</span>
+        </div>
         <img src={src} alt="" />
       </div>
     </div>

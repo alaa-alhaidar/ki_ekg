@@ -364,7 +364,7 @@ export function ImagePrototype() {
           {isTwelveLead && !isMitBih ? (
             <EcgViewer src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
               alt="12-Kanal-EKG in klinischer Anordnung auf rotem Millimeterraster"
-              leadDisplay={result.leadDisplay} />
+              leadDisplay={result.leadDisplay} record={measurement?.record} />
           ) : (
             <img className="result-image" src={`data:${result.plotType ?? "image/png"};base64,${result.plot}`}
               alt={isMitBih ? "Zwei MIT-BIH-Ableitungen mit Referenzmarkierungen" : "Rekonstruierte EKG-Kurven"} />
