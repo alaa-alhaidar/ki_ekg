@@ -176,7 +176,6 @@ main { padding-bottom: 4rem; }
 .ecg-paper-view { position: relative; border: 1px solid var(--line); border-radius: 0.45rem; background: #fffafa; }
 .ecg-paper-identity, .single-lead-identity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1.2rem; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); background: white; font-size: clamp(0.72rem, 1.2vw, 0.9rem); }
 .ecg-paper-identity code { font-size: 1em; font-weight: 700; }
-.ecg-paper-legend { margin-left: auto; white-space: nowrap; }
 .ecg-paper-view .result-image { display: block; width: 100%; height: auto; margin: 0; }
 .lead-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0; }
 .lead-tabs button { min-width: 2.8rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.35rem 0.6rem; background: white; color: inherit; font: inherit; cursor: pointer; }
@@ -193,6 +192,7 @@ main { padding-bottom: 4rem; }
 .single-lead-plot svg { display: block; width: 100%; height: auto; background: #fffafa; }
 .ecg-calibration { fill: none; stroke: #191919; stroke-width: 1.5px; }
 .ecg-calibration-label { fill: #334155; font-size: 13px; text-anchor: middle; }
+.ecg-standard-legend { fill: #334155; font-size: 14px; font-weight: 700; text-anchor: end; paint-order: stroke; stroke: rgb(255 255 255 / 90%); stroke-width: 4px; stroke-linejoin: round; }
 .heart-lead-map { padding: clamp(0.75rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: 0.55rem; background: #fbfcfb; }
 .heart-lead-map h3, .heart-lead-map p { margin: 0.25rem 0 0.6rem; }
 .anatomical-heart-layout { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(13rem, 0.7fr); align-items: center; gap: clamp(0.75rem, 3vw, 2rem); }

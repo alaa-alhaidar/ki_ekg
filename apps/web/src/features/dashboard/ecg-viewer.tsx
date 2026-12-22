@@ -59,7 +59,6 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
           <span><strong>Patient:</strong> anonymisiert</span>
           <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
           <span><strong>Ableitung:</strong> {leadLabel(lead)}</span>
-          <span className="ecg-paper-legend"><strong>25 mm/s</strong> · <strong>10 mm/mV</strong></span>
         </figcaption>
         <svg viewBox={`0 0 ${width} ${height}`} role="img"
           aria-label={`EKG-Ableitung ${leadLabel(lead)} bei 25 Millimeter pro Sekunde und 10 Millimeter pro Millivolt`}>
@@ -77,6 +76,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         <path className="ecg-calibration" d={`M5 ${middle} H12 V${middle - pxPerMv} H32 V${middle} H42`} />
         <text className="ecg-calibration-label" x="23" y={middle - pxPerMv - 8}>1 mV</text>
+        <text className="ecg-standard-legend" x={width - 10} y={height - 10}>25 mm/s · 10 mm/mV</text>
         </svg>
       </div>
     </figure>
@@ -114,7 +114,6 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
               <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
               <span><strong>Patient:</strong> anonymisiert</span>
               <span><strong>Aufnahme:</strong> <code>{record ?? "nicht angegeben"}</code></span>
-              <span className="ecg-paper-legend"><strong>25 mm/s</strong> · <strong>10 mm/mV</strong></span>
             </div>
           </div>
         ) : (
@@ -136,7 +135,6 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
           <span><strong>Datensatz:</strong> {dataset ?? "WFDB"}</span>
           <span><strong>Patient:</strong> anonymisiert</span>
           <span><strong>Aufnahme:</strong> {record ?? "nicht angegeben"}</span>
-          <span><strong>25 mm/s</strong> · <strong>10 mm/mV</strong></span>
         </div>
         <img src={src} alt="" />
       </div>
