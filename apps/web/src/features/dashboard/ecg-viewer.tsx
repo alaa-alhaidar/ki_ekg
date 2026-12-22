@@ -71,7 +71,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
             <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#c44c56" strokeWidth="0.8" />
           </pattern>
         </defs>
-        <rect x={plotLeft} y="0" width={plotWidth} height={signalHeight}
+        <rect x="0" y="0" width={width} height={signalHeight}
           fill={`url(#grid-${lead})`} />
         <polyline points={points} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         <path className="ecg-calibration" d={`M5 ${middle} H12 V${middle - pxPerMv} H32 V${middle} H42`} />
