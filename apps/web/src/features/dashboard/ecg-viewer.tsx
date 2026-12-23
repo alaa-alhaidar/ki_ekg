@@ -53,6 +53,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
   const visibleTop = zoomRange?.[2] ?? 0;
   const visibleWidth = zoomRange ? zoomRange[1] - zoomRange[0] : width;
   const visibleHeight = zoomRange ? zoomRange[3] - zoomRange[2] : height;
+  const markerScale = Math.max(0.15, Math.min(1, visibleWidth / width, visibleHeight / height));
   const measurement = markers.length === 2 ? {
     milliseconds: Math.abs(markers[1].x - markers[0].x) / plotWidth * 10_000,
     millivolts: Math.abs(markers[1].y - markers[0].y) / pxPerMv,
@@ -77,7 +78,11 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
     const end = Math.min(width, Math.max(markers[0].x, markers[1].x));
     const top = Math.max(0, Math.min(markers[0].y, markers[1].y));
     const bottom = Math.min(height, Math.max(markers[0].y, markers[1].y));
-    if (end - start >= 20 && bottom - top >= 20) setZoomRange([start, end, top, bottom]);
+    if (end - start >= 20 && bottom - top >= 20) {
+      setZoomRange([start, end, top, bottom]);
+      setMarkers([]);
+      setTool("measure");
+    }
   };
 
   const resetDetail = () => {
@@ -129,8 +134,9 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
           width={Math.abs(markers[1].x - markers[0].x)} height={Math.abs(markers[1].y - markers[0].y)} />}
         {markers.map((marker, index) => <g key={`${marker.x}-${index}`} className="ecg-measure-marker">
           {tool === "measure" && <line x1={marker.x} y1="0" x2={marker.x} y2={height} />}
-          <circle cx={marker.x} cy={marker.y} r="4" />
-          <text x={marker.x + 6} y={Math.max(14, marker.y - 7)}>P{index + 1}</text>
+          <circle cx={marker.x} cy={marker.y} r={4 * markerScale} />
+          <text x={marker.x + 6 * markerScale} y={Math.max(14 * markerScale, marker.y - 7 * markerScale)}
+            style={{ fontSize: `${12 * markerScale}px`, strokeWidth: 3 * markerScale }}>P{index + 1}</text>
         </g>)}
         <path className="ecg-calibration" d={`M0 ${middle} H20 V${middle - pxPerMv} H40 V${middle} H55`} />
         <text className="ecg-calibration-label" x="30" y={middle - pxPerMv - 8}>1 mV</text>

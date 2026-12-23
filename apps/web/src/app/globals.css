@@ -14,8 +14,11 @@ body { margin: 0; }
 
 .masthead { background: #102b28; color: #fff; }
 .masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
-.brand { font-size: 1.45rem; font-weight: 850; letter-spacing: -0.055em; color: inherit; text-decoration: none; }
-.brand span { margin-left: 0.2em; color: #8ee3c7; }
+.brand { display: inline-flex; align-items: center; gap: 0.42rem; font-size: 1.45rem; font-weight: 850; letter-spacing: -0.04em; color: inherit; text-decoration: none; }
+.brand span { color: #8ee3c7; }
+.brand-mark { width: 2rem; height: 2rem; flex: 0 0 auto; }
+.brand-mark rect { fill: none; stroke: #8ee3c7; stroke-width: 2.5; }
+.brand-mark path { fill: none; stroke: white; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .masthead-context { color: #c4d9d4; font-size: 0.85rem; text-align: right; }
 .home-link { padding: 0.45rem 0.8rem; border: 1px solid #8ee3c7; border-radius: 0.6rem; color: #fff; text-decoration: none; font-size: 0.9rem; }
 .home-link:hover { background: #ffffff19; }

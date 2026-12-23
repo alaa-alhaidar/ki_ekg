@@ -20,7 +20,7 @@ export function EcgInfo() {
         </header>
         <Image src="/ekg-erklaerung.png" width={1672} height={941} unoptimized
           alt="Schematische Erklärung der Erregungsleitung im Herzen und der P-Welle, des PQ-Intervalls, des QRS-Komplexes und der T-Welle." />
-        <p className="muted">Die eingezeichneten Pfeile sind schematisch. KI-EKG misst PQ vom P-Beginn bis zum QRS-Beginn und QT vom QRS-Beginn bis zum T-Ende.</p>
+        <p className="muted">Die eingezeichneten Pfeile sind schematisch. ECG Analyser misst PQ vom P-Beginn bis zum QRS-Beginn und QT vom QRS-Beginn bis zum T-Ende.</p>
       </dialog>
     </>
   );

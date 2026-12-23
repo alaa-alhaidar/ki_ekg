@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "KI EKG",
+  title: "ECG Analyser",
   description: "EKG-Kurven aus Scans und Fotos auf dem Raspberry Pi rekonstruieren.",
 };
 
