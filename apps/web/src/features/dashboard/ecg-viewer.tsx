@@ -55,7 +55,11 @@ function LeadComparison({ display }: { display: LeadDisplay }) {
 
   const enlarge = () => {
     if (selectedRange && selectedRange[1] - selectedRange[0] >= 12) {
-      setZoomRange(selectedRange);
+      const selectedWidth = selectedRange[1] - selectedRange[0];
+      const targetWidth = Math.max(selectedWidth, plotWidth / 1.5);
+      const center = (selectedRange[0] + selectedRange[1]) / 2;
+      const start = Math.max(0, Math.min(plotWidth - targetWidth, center - targetWidth / 2));
+      setZoomRange([start, start + targetWidth]);
       setSelection([]);
     }
   };
@@ -80,7 +84,7 @@ function LeadComparison({ display }: { display: LeadDisplay }) {
       <div className="lead-comparison-status" aria-live="polite">
         {selection.length < 2 && <span>Zeitgrenze {selection.length + 1} setzen</span>}
         {selectedRange && <strong>Markierter Bereich: {((selectedRange[1] - selectedRange[0]) / plotWidth * duration * 1000).toFixed(0)} ms</strong>}
-        {zoomRange && <strong>Vergrößerter gemeinsamer Zeitbereich</strong>}
+        {zoomRange && <strong>Gemeinsamer Zeitbereich · maximal 1,5× vergrößert</strong>}
       </div>
       <div className="lead-comparison-list">
         {available.map((lead) => {
