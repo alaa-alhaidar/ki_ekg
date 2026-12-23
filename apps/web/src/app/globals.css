@@ -184,6 +184,21 @@ main { padding-bottom: 4rem; }
 .lead-tabs { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 0.3rem; margin: 0; }
 .lead-tabs button { min-width: 2.8rem; border: 2px solid color-mix(in srgb, var(--accent) 65%, white); border-radius: 0.4rem; padding: 0.35rem 0.6rem; background: white; color: inherit; font: inherit; cursor: pointer; }
 .lead-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: white; }
+.lead-comparison { padding: clamp(0.65rem, 2vw, 1rem); border: 1px solid var(--line); border-radius: 0.55rem; background: #fbfcfb; }
+.lead-comparison-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.6rem 1rem; }
+.lead-comparison-heading h3, .lead-comparison-heading p { margin: 0 0 0.35rem; }
+.lead-comparison-heading p { color: var(--muted); font-size: 0.88rem; }
+.lead-comparison-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.lead-comparison-actions button { border: 2px solid color-mix(in srgb, var(--accent) 65%, white); border-radius: 0.4rem; padding: 0.35rem 0.65rem; background: white; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.lead-comparison-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+.lead-comparison-status { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; min-height: 1.6rem; color: #334155; font-size: 0.85rem; }
+.lead-comparison-list { overflow: hidden; border: 1px solid #efb4b8; border-radius: 0.4rem; }
+.lead-comparison-row { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr); align-items: stretch; background: white; }
+.lead-comparison-row + .lead-comparison-row { border-top: 1px solid #c44c56; }
+.lead-comparison-row > strong { display: flex; align-items: center; justify-content: center; color: #102523; font-size: 0.82rem; }
+.lead-comparison-row svg { display: block; width: 100%; height: 4.7rem; cursor: crosshair; touch-action: manipulation; }
+.shared-lead-selection { fill: rgb(15 118 110 / 18%); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.shared-lead-boundary { stroke: #075985; stroke-width: 1.5px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 .ecg-record-strip { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 0.5rem 0; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; background: #f8faf9; }
 .ecg-record-strip code { font-size: 1em; font-weight: 700; }
 .single-lead-plot { margin: 0; }
@@ -295,6 +310,11 @@ main { padding-bottom: 4rem; }
     font-size: 0.78rem;
   }
   .lead-tabs { gap: 0.22rem; }
+  .lead-comparison { padding: 0.45rem; }
+  .lead-comparison-heading p { font-size: 0.78rem; }
+  .lead-comparison-actions button { padding: 0.25rem 0.48rem; font-size: 0.76rem; }
+  .lead-comparison-row { grid-template-columns: 2.25rem minmax(0, 1fr); }
+  .lead-comparison-row svg { height: 3.8rem; }
   .lead-tool-tabs { gap: 0.25rem; }
   .lead-tool-status { gap: 0.25rem 0.65rem; font-size: 0.8rem; }
   .ecg-paper-identity, .single-lead-identity { gap: 0.2rem 0.65rem; padding: 0.38rem 0.45rem; }

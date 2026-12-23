@@ -33,6 +33,88 @@ const leadFormulas: Record<string, string> = {
   V6: "V6 = V6-Elektrode − WCT",
 };
 
+function LeadComparison({ display }: { display: LeadDisplay }) {
+  const [selection, setSelection] = useState<number[]>([]);
+  const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
+  const plotWidth = 1000;
+  const rowHeight = 96;
+  const pxPerMv = 30;
+  const available = leads.filter((lead) => display.signals[lead]?.length);
+  const visibleLeft = zoomRange?.[0] ?? 0;
+  const visibleWidth = zoomRange ? zoomRange[1] - zoomRange[0] : plotWidth;
+  const selectedRange = selection.length === 2
+    ? [Math.min(...selection), Math.max(...selection)] as [number, number]
+    : null;
+  const duration = Math.max(...available.map((lead) => display.signals[lead].length / display.sampleRate), 0);
+
+  const selectTime = (event: ReactMouseEvent<SVGSVGElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = visibleLeft + (event.clientX - bounds.left) / bounds.width * visibleWidth;
+    setSelection((current) => current.length >= 2 ? [x] : [...current, x]);
+  };
+
+  const enlarge = () => {
+    if (selectedRange && selectedRange[1] - selectedRange[0] >= 12) {
+      setZoomRange(selectedRange);
+      setSelection([]);
+    }
+  };
+
+  const reset = () => {
+    setSelection([]);
+    setZoomRange(null);
+  };
+
+  return (
+    <section className="lead-comparison" aria-labelledby="lead-comparison-title">
+      <div className="lead-comparison-heading">
+        <div>
+          <h3 id="lead-comparison-title">Alle Ableitungen untereinander</h3>
+          <p>In einer Ableitung zwei Zeitgrenzen setzen. Der Bereich wird in allen Ableitungen gleichzeitig markiert.</p>
+        </div>
+        <div className="lead-comparison-actions">
+          <button type="button" disabled={!selectedRange} onClick={enlarge}>Bereich vergrößern</button>
+          {(selection.length > 0 || zoomRange) && <button type="button" onClick={reset}>Zurücksetzen</button>}
+        </div>
+      </div>
+      <div className="lead-comparison-status" aria-live="polite">
+        {selection.length < 2 && <span>Zeitgrenze {selection.length + 1} setzen</span>}
+        {selectedRange && <strong>Markierter Bereich: {((selectedRange[1] - selectedRange[0]) / plotWidth * duration * 1000).toFixed(0)} ms</strong>}
+        {zoomRange && <strong>Vergrößerter gemeinsamer Zeitbereich</strong>}
+      </div>
+      <div className="lead-comparison-list">
+        {available.map((lead) => {
+          const signal = display.signals[lead];
+          const middle = rowHeight / 2;
+          const path = signal.map((value, index) =>
+            `${index * plotWidth / Math.max(1, signal.length - 1)},${middle - value * pxPerMv}`).join(" ");
+          return <div className="lead-comparison-row" key={lead}>
+            <strong>{leadLabel(lead)}</strong>
+            <svg viewBox={`${visibleLeft} 0 ${visibleWidth} ${rowHeight}`} preserveAspectRatio="none"
+              onClick={selectTime} role="img" aria-label={`Ableitung ${leadLabel(lead)} für gemeinsamen Vergleich`}>
+              <defs>
+                <pattern id={`compare-small-${lead}`} width="4" height="4" patternUnits="userSpaceOnUse">
+                  <path d="M4 0H0V4" fill="none" stroke="#efb4b8" strokeWidth="0.5" />
+                </pattern>
+                <pattern id={`compare-grid-${lead}`} width="20" height="20" patternUnits="userSpaceOnUse">
+                  <rect width="20" height="20" fill={`url(#compare-small-${lead})`} />
+                  <path d="M20 0H0V20" fill="none" stroke="#c44c56" strokeWidth="0.8" />
+                </pattern>
+              </defs>
+              <rect width={plotWidth} height={rowHeight} fill={`url(#compare-grid-${lead})`} />
+              {selectedRange && <rect className="shared-lead-selection" x={selectedRange[0]} y="0"
+                width={selectedRange[1] - selectedRange[0]} height={rowHeight} />}
+              {selection.map((x, index) => <line className="shared-lead-boundary" key={index}
+                x1={x} y1="0" x2={x} y2={rowHeight} />)}
+              <polyline points={path} fill="none" stroke="#191919" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </div>;
+        })}
+      </div>
+    </section>
+  );
+}
+
 function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
   lead: string; samples: number[]; sampleRate: number; record?: string; dataset?: string;
 }) {
@@ -192,15 +274,17 @@ export function EcgViewer({ src, alt, leadDisplay, record, dataset }: EcgViewerP
         </div>
         {availableLeads.length > 0 && (
           <div className="lead-tabs" role="tablist" aria-label="EKG-Ableitung auswählen">
-            {["ALL", "HEART", ...availableLeads].map((lead) => (
+            {["ALL", "STACK", "HEART", ...availableLeads].map((lead) => (
               <button type="button" role="tab" key={lead} aria-selected={selected === lead}
-                onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : lead === "HEART" ? "Herzregionen" : leadLabel(lead)}</button>
+                onClick={() => setSelected(lead)}>{lead === "ALL" ? "Alle" : lead === "STACK" ? "Lead-Vergleich" : lead === "HEART" ? "Herzregionen" : leadLabel(lead)}</button>
             ))}
           </div>
         )}
       </div>
       <div role="tabpanel">
-        {selected === "HEART" ? (
+        {selected === "STACK" && leadDisplay ? (
+          <LeadComparison display={leadDisplay} />
+        ) : selected === "HEART" ? (
           <HeartLeadMap />
         ) : selected === "ALL" || !leadDisplay?.signals[selected] ? (
           <div className="ecg-paper-view">
