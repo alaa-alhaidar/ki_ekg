@@ -274,6 +274,29 @@ main { padding-bottom: 4rem; }
 .site-footer { margin-top: 2rem; padding: 1.25rem 0; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: 0.875rem; }
 
 @media (max-width: 46rem) {
-  .shell { width: calc(100% - 2rem); }
+  .shell { width: calc(100% - 1rem); }
+  .dashboard { width: calc(100% - 0.75rem); padding-top: 0.65rem; }
+  .panel { padding: 0.8rem; border-radius: 0.75rem; }
+  .masthead-inner { min-height: 3.6rem; }
+  .brand { gap: 0.3rem; font-size: 1.08rem; }
+  .brand-mark { width: 1.65rem; height: 1.65rem; }
+  .home-link { padding: 0.32rem 0.55rem; font-size: 0.78rem; }
+  .ecg-controls-row { gap: 0.3rem; padding-bottom: 0.4rem; }
+  .ecg-viewer-actions { gap: 0.25rem; }
+  .ecg-viewer-actions button, .lead-tabs button, .lead-tool-tabs button,
+  .ecg-fullscreen button, .heart-map-selection button {
+    min-width: auto;
+    min-height: 1.85rem;
+    padding: 0.24rem 0.48rem;
+    border-width: 1.5px;
+    border-radius: 0.35rem;
+    font-size: 0.78rem;
+  }
+  .lead-tabs { gap: 0.22rem; }
+  .lead-tool-tabs { gap: 0.25rem; }
+  .lead-tool-status { gap: 0.25rem 0.65rem; font-size: 0.8rem; }
+  .ecg-paper-identity, .single-lead-identity { gap: 0.2rem 0.65rem; padding: 0.38rem 0.45rem; }
+  .ecg-fullscreen { width: 98vw; height: 96dvh; padding: 0.4rem; }
+  .interactive-lead-svg.is-zoomed { height: clamp(13rem, 42vh, 22rem); }
   .ecg-chat-input { align-items: stretch; flex-direction: column; }
 }
