@@ -202,7 +202,9 @@ main { padding-bottom: 4rem; }
 .interactive-lead-svg { cursor: crosshair; }
 .interactive-lead-svg.is-zoomed { height: clamp(16rem, 48vh, 28rem); object-fit: contain; }
 .ecg-selection { fill: rgb(15 118 110 / 14%); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
-.ecg-measure-marker line { stroke: #075985; stroke-width: 1.5px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.ecg-measure-marker { cursor: grab; touch-action: none; }
+.ecg-measure-marker:active { cursor: grabbing; }
+.ecg-measure-marker line { stroke: #075985; stroke-width: 1.5px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: stroke; }
 .ecg-measure-marker circle { fill: white; stroke: #075985; stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .ecg-measure-marker text { fill: #075985; font-size: 12px; font-weight: 800; paint-order: stroke; stroke: white; stroke-width: 3px; }
 .ecg-calibration { fill: none; stroke: #191919; stroke-width: 1.5px; }

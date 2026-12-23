@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { HeartLeadMap } from "./heart-lead-map";
 
 export type LeadDisplay = {
@@ -67,6 +67,18 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
     setMarkers((current) => current.length >= 2 ? [{ x, y }] : [...current, { x, y }]);
   };
 
+  const moveMarker = (index: number, event: ReactPointerEvent<SVGGElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const svg = event.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    const bounds = svg.getBoundingClientRect();
+    const x = Math.max(plotLeft, Math.min(width,
+      visibleLeft + (event.clientX - bounds.left) / bounds.width * visibleWidth));
+    const y = Math.max(0, Math.min(height,
+      visibleTop + (event.clientY - bounds.top) / bounds.height * visibleHeight));
+    setMarkers((current) => current.map((marker, markerIndex) => markerIndex === index ? { x, y } : marker));
+  };
+
   const changeTool = (next: "measure" | "select") => {
     setTool(next);
     setMarkers([]);
@@ -104,7 +116,7 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
       </div>
       <div className="lead-tool-status" aria-live="polite">
         {markers.length < 2 && <span>{tool === "measure" ? `Punkt ${markers.length + 1} in der Kurve setzen` : `Grenze ${markers.length + 1} des Ausschnitts setzen`}</span>}
-        {tool === "measure" && measurement && <><strong>Δt: {measurement.milliseconds.toFixed(0)} ms</strong><strong>ΔU: {measurement.millivolts.toFixed(2)} mV</strong></>}
+        {tool === "measure" && measurement && <><strong>Δt: {measurement.milliseconds.toFixed(0)} ms</strong><strong>ΔU: {measurement.millivolts.toFixed(2)} mV</strong><span>P1 und P2 mit Maus oder Finger verschieben</span></>}
         {tool === "select" && measurement && <strong>Gewähltes Rechteck: {measurement.milliseconds.toFixed(0)} ms × {measurement.millivolts.toFixed(2)} mV</strong>}
       </div>
       <div className="single-lead-chart">
@@ -132,7 +144,14 @@ function LeadPlot({ lead, samples, sampleRate, record, dataset }: {
         {tool === "select" && markers.length === 2 && <rect className="ecg-selection"
           x={Math.min(markers[0].x, markers[1].x)} y={Math.min(markers[0].y, markers[1].y)}
           width={Math.abs(markers[1].x - markers[0].x)} height={Math.abs(markers[1].y - markers[0].y)} />}
-        {markers.map((marker, index) => <g key={`${marker.x}-${index}`} className="ecg-measure-marker">
+        {markers.map((marker, index) => <g key={index} className="ecg-measure-marker"
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => {
+            event.stopPropagation();
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => moveMarker(index, event)}
+          onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}>
           {tool === "measure" && <line x1={marker.x} y1="0" x2={marker.x} y2={height} />}
           <circle cx={marker.x} cy={marker.y} r={4 * markerScale} />
           <text x={marker.x + 6 * markerScale} y={Math.max(14 * markerScale, marker.y - 7 * markerScale)}
